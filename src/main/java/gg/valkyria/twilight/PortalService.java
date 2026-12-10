@@ -43,6 +43,10 @@ final class PortalService implements Listener {
         saveAtomic(y);close();active.clear();nextRotation=0;warned=false;lastReset=id;
     }
     void close(){holograms.values().forEach(org.bukkit.entity.Entity::remove);holograms.clear();}
+    void switchWorld()throws IOException{
+        var y=new YamlConfiguration();y.set("active",List.of());y.set("permanent",List.of());y.set("next-rotation",0L);y.set("last-reset",lastReset);
+        saveAtomic(y);close();active.clear();permanent.clear();nextRotation=0;warned=false;
+    }
     void invalidateLayout(){close();active.clear();permanent.removeIf(l->plugin.ring(l)<=0);nextRotation=0;warned=false;save();}
     private void refreshHolograms(){
         var locations=new HashSet<>(all());

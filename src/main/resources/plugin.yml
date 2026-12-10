@@ -21,6 +21,7 @@ permissions:
       valkyriatwilight.admin.reload: true
       valkyriatwilight.admin.rings: true
       valkyriatwilight.admin.setcenter: true
+      valkyriatwilight.admin.setworld: true
       valkyriatwilight.admin.enable: true
       valkyriatwilight.admin.disable: true
       valkyriatwilight.admin.evacuate: true
@@ -73,4 +74,7 @@ permissions:
   valkyriatwilight.admin.removeportal:
     default: false
   valkyriatwilight.admin.spawnmob:
+    default: false
+
+  valkyriatwilight.admin.setworld:
     default: false

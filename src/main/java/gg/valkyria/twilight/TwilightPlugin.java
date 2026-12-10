@@ -141,6 +141,27 @@ public final class TwilightPlugin extends JavaPlugin {
         RingLayout next=new RingLayout(getConfig().getDouble("center.x"),getConfig().getDouble("center.z"),radii);
         getConfig().set("radii",radii);layout=next;saveConfig();mobs.clear();portals.invalidateLayout();
     }
+    private void selectWorld(org.bukkit.World world)throws java.io.IOException{
+        if(!emptyAndClosed())throw new IllegalStateException("Close and evacuate the current Twilight world first.");
+        if(world.getName().equals(getConfig().getString("world")))return;
+        if(!world.getPlayers().isEmpty())throw new IllegalStateException("The new Twilight world must be empty before selection.");
+        String previous=getConfig().saveToString();
+        String old=getConfig().getString("world");
+        try{
+            getConfig().set("world",world.getName());
+            getConfig().set("entry.location",null);
+            var exit=travel.location("exit");
+            if(exit!=null&&world.equals(exit.getWorld()))getConfig().set("exit",null);
+            loadLayout();
+            travel.close();mobs.clear();
+            portals.switchWorld();
+            saveConfig();
+        }catch(RuntimeException|java.io.IOException ex){
+            try{getConfig().loadFromString(previous);loadLayout();saveConfig();}catch(Exception recovery){ex.addSuppressed(recovery);}
+            throw ex;
+        }
+        getLogger().info("Twilight world changed from "+old+" to "+world.getName());
+    }
     private void setCenter(org.bukkit.entity.Player actor){
         Location location=actor.getLocation();
         if(!inWorld(location)||travelOpen()||getConfig().getBoolean("enabled",false)||getServer().getOnlinePlayers().stream().anyMatch(p->!p.equals(actor)&&inWorld(p.getLocation())))throw new IllegalStateException("Close Twilight and evacuate other players before changing its centre.");
@@ -190,6 +211,15 @@ public final class TwilightPlugin extends JavaPlugin {
                 core.audit("ZONE_CLOSED",sender,"twilight","Zone closed",java.util.Map.of("evacuated",Integer.toString(moved),"failed",Integer.toString(failed)));
                 discord.publish("Twilight closed",java.util.Map.of("Evacuated",Integer.toString(moved),"Failed",Integer.toString(failed)));
                 sender.sendMessage("Twilight closed. Evacuated "+moved+"; failed "+failed+".");return true;
+            }
+            if(action.equals("setworld")){
+                if(args.length>2){sender.sendMessage("/vtz setworld <world>");return true;}
+                org.bukkit.World world=args.length==2?getServer().getWorld(args[1]):sender instanceof org.bukkit.entity.Player player?player.getWorld():null;
+                if(world==null){sender.sendMessage("Specify a loaded world: "+getServer().getWorlds().stream().map(org.bukkit.World::getName).toList());return true;}
+                // Allow the selecting staff member to stand in the new world, but no other players.
+                if(args.length==1&&sender instanceof org.bukkit.entity.Player){sender.sendMessage("Use /vtz setworld "+world.getName()+" from outside that world or console after evacuating it.");return true;}
+                try{selectWorld(world);core.audit("WORLD_SELECTED",sender,world.getName(),"Twilight world selected",java.util.Map.of());sender.sendMessage("Twilight world: "+world.getName()+". Set centre, sanctuary and exit before opening.");}
+                catch(java.io.IOException|RuntimeException ex){sender.sendMessage("World selection rejected: "+ex.getMessage());}return true;
             }
             if(action.equals("reload")){try{reloadClosed();sender.sendMessage("Twilight configuration reloaded; zone remains closed.");}catch(RuntimeException ex){sender.sendMessage("Reload rejected: "+ex.getMessage());}return true;}
             if(action.equals("rings")&&sender instanceof org.bukkit.entity.Player p){menus.rings(p);return true;}

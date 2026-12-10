@@ -1,5 +1,6 @@
 # Development build: keep closed until integrations and protection tests pass.
 enabled: false
+# Name of the dedicated loaded Twilight world. Use /vtz setworld <name> to switch safely.
 world: twilight
 center:
   x: 0.0
