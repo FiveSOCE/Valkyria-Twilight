@@ -1,2 +1,11 @@
-# Valkyria-Twilight
-Twilight zone
+# ValkyriaTwilight
+
+Development foundation for Valkyria Twilight Zone. **Not ready for deployment.** Entry is deliberately disabled. CI builds test artifacts only; no production release yet.
+
+Paper 1.21.11–26.3, native Java plugin, no resource pack or MythicMobs. Supply a dedicated world separately. Circular radii default to 100/300/550/900/1300 blocks; rings 1–2 PvE, 3–4 PvPvE. All are configurable.
+
+Implemented: configuration defaults for geometry, spawn density, eight mob definitions, abilities and difficulty; pure ring classification with unit tests; build workflow; status command.
+
+Outstanding: protection and combat integration, entry/extraction, portal persistence, mob engine, abilities, loot and backpack API, statistics, admin GUIs, season/Discord hooks, live tests. Bosses and Traveler deferred.
+
+Loot contract: one guaranteed reward per normal kill, two elite rolls; killing blow owns reward. Worn Backpack-enchanted chestplate routes backpack first, then inventory, then public ground overflow. Without active enchantment, inventory then public ground overflow. No discarded rewards. Death drops entire inventory and backpack contents. No ownership protection on ground drops.
