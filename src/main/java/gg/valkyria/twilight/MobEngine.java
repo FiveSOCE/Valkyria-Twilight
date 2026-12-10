@@ -96,14 +96,23 @@ final class MobEngine implements Listener {
         var types=root.getKeys(false).stream().filter(k->root.getInt(k+".min-ring")<=ring).toList();
         if(types.isEmpty())return;
         String type=types.get(random.nextInt(types.size()));
-        var c=root.getConfigurationSection(type);if(c==null)return;
         var chances=plugin.getConfig().getDoubleList("spawning.elite-chances");
         boolean elite=chances.size()==4&&random.nextDouble()<chances.get(ring-1);
-        if(!loot.available(ring,elite))return;
+        spawnType(loc,ring,type,elite);
+    }
+    boolean manualSpawn(Player actor,String type,boolean elite){
+        int ring=plugin.ring(actor.getLocation());
+        if(ring<1||!plugin.mobOpen()||active.size()>=plugin.getConfig().getInt("spawning.global-cap",1000))return false;
+        Location loc=surface(actor.getLocation(),ring,actor.getWorld().getPlayers());
+        return loc!=null&&spawnType(loc,ring,type,elite);
+    }
+    private boolean spawnType(Location loc,int ring,String type,boolean elite){
+        var c=plugin.getConfig().getConfigurationSection("mobs."+type);
+        if(c==null||c.getInt("min-ring")>ring||!loot.available(ring,elite))return false;
         var stats=new MobStats(c.getDouble("health"),c.getDouble("damage"),c.getDouble("speed"),c.getInt("xp")).scale(multipliers("rings."+ring),elite?multipliers("elite"):new MobStats.Multipliers(1,1,1,1));
         EntityType entityType=EntityType.valueOf(c.getString("entity"));
         Entity spawned=loc.getWorld().spawnEntity(loc,entityType);
-        if(!(spawned instanceof LivingEntity e)||!e.isValid()){spawned.remove();return;}
+        if(!(spawned instanceof LivingEntity e)||!e.isValid()){spawned.remove();return false;}
         e.getPersistentDataContainer().set(marker,PersistentDataType.BYTE,(byte)1);
         set(e,Attribute.MAX_HEALTH,stats.health());
         set(e,Attribute.ATTACK_DAMAGE,stats.damage());
@@ -113,7 +122,7 @@ final class MobEngine implements Listener {
         e.setCanPickupItems(false);e.setPersistent(false);
         e.setGlowing(elite);e.setCustomNameVisible(true);
         var t=new Tracked(e,ring,type,elite,stats,loc.clone());
-        active.put(e.getUniqueId(),t);equip(t);name(t);
+        active.put(e.getUniqueId(),t);equip(t);name(t);return true;
     }
     private void set(LivingEntity e,Attribute a,double value){var attr=e.getAttribute(a);if(attr!=null)attr.setBaseValue(value);}
     private void name(Tracked t){
@@ -180,7 +189,22 @@ final class MobEngine implements Listener {
             Material weapon=t.type().equals("archer")?Material.BOW:Material.valueOf(weaponTier+(t.type().equals("berserker")?"_AXE":"_SWORD"));
             eq.setItemInMainHand(new org.bukkit.inventory.ItemStack(weapon));
         }
+        var overrides=plugin.getConfig().getConfigurationSection("mobs."+t.type()+".equipment."+t.ring());
+        if(overrides!=null)for(String slot:overrides.getKeys(false)){
+            Material mat=Material.matchMaterial(overrides.getString(slot,"AIR"));if(mat==null||(!mat.isAir()&&!mat.isItem()))continue;
+            var item=mat.isAir()?null:new org.bukkit.inventory.ItemStack(mat);
+            switch(slot){case "helmet"->eq.setHelmet(item);case "chestplate"->eq.setChestplate(item);case "leggings"->eq.setLeggings(item);case "boots"->eq.setBoots(item);case "main-hand"->eq.setItemInMainHand(item);case "off-hand"->eq.setItemInOffHand(item);}
+        }
+        var effects=plugin.getConfig().getMapList("mobs."+t.type()+".effects");
+        for(var effect:effects){
+            var key=NamespacedKey.fromString(String.valueOf(effect.get("type")));
+            var effectType=key==null?null:Registry.EFFECT.get(key);
+            if(effectType==null)continue;
+            int amplifier=effect.get("amplifier") instanceof Number n?Math.max(0,Math.min(10,n.intValue())):0;
+            eapply(t.entity(),effectType,amplifier);
+        }
         eq.setHelmetDropChance(0);eq.setChestplateDropChance(0);eq.setLeggingsDropChance(0);eq.setBootsDropChance(0);eq.setItemInMainHandDropChance(0);eq.setItemInOffHandDropChance(0);
     }
+    private void eapply(LivingEntity entity,org.bukkit.potion.PotionEffectType type,int amplifier){entity.addPotionEffect(new org.bukkit.potion.PotionEffect(type,org.bukkit.potion.PotionEffect.INFINITE_DURATION,amplifier,false,false));}
     int count(){return active.size();}
 }

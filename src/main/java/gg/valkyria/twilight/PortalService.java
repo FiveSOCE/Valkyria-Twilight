@@ -66,7 +66,7 @@ final class PortalService implements Listener {
     }
     boolean add(Location l){if(plugin.ring(l)<=0)return false;permanent.add(l.clone());save();return true;}
     boolean remove(Location l){boolean result=permanent.removeIf(p->p.getWorld().equals(l.getWorld())&&p.distanceSquared(l)<25);if(result)save();return result;}
-    private Location candidate(World w,int ring){
+    private Location candidate(World w,int ring,List<Location> replacement){
         var radii=plugin.getConfig().getDoubleList("radii");
         double buffer=plugin.getConfig().getDouble("portals.minimum-boundary-distance",10);
         double lo=radii.get(ring-1)+buffer,hi=radii.get(ring)-buffer;
@@ -83,20 +83,31 @@ final class PortalService implements Listener {
             if(!floor.getType().isSolid()||floor.isLiquid())continue;
             double min=plugin.getConfig().getDouble("portals.minimum-player-distance",15);
             if(w.getPlayers().stream().anyMatch(p->p.getLocation().distanceSquared(l)<min*min))continue;
-            if(all().stream().anyMatch(p->p.getWorld().equals(w)&&p.distanceSquared(l)<100))continue;
+            if(all().stream().anyMatch(p->p.getWorld().equals(w)&&p.distanceSquared(l)<100)||replacement.stream().anyMatch(p->p.distanceSquared(l)<100)||excluded(l))continue;
             return l;
         }
         return null;
+    }
+    private boolean excluded(Location l){
+        for(var area:plugin.getConfig().getMapList("portals.excluded-regions")){
+            if(!(area.get("min-x") instanceof Number ax)||!(area.get("max-x") instanceof Number bx)||!(area.get("min-z") instanceof Number az)||!(area.get("max-z") instanceof Number bz))continue;
+            if(l.getX()>=Math.min(ax.doubleValue(),bx.doubleValue())&&l.getX()<=Math.max(ax.doubleValue(),bx.doubleValue())&&l.getZ()>=Math.min(az.doubleValue(),bz.doubleValue())&&l.getZ()<=Math.max(az.doubleValue(),bz.doubleValue()))return true;
+        }
+        var allowed=plugin.getConfig().getStringList("portals.allowed-floor-materials");
+        return !allowed.isEmpty()&&!allowed.contains(l.clone().subtract(0,1,0).getBlock().getType().name());
     }
     boolean rotate(){
         World w=Bukkit.getWorld(plugin.getConfig().getString("world","twilight"));if(w==null)return false;
         var replacement=new ArrayList<Location>();
         for(int ring=1;ring<=4;ring++)for(int i=0;i<plugin.getConfig().getInt("portals.per-ring",2);i++){
-            Location l=candidate(w,ring);
+            Location l=candidate(w,ring,replacement);
             if(l==null||replacement.stream().anyMatch(p->p.distanceSquared(l)<100))return false;
             replacement.add(l);
         }
-        active.clear();active.addAll(replacement);nextRotation=System.currentTimeMillis()+Math.max(1,plugin.getConfig().getLong("portals.rotation-seconds",1800))*1000;warned=false;save();
+        long next=System.currentTimeMillis()+Math.max(1,plugin.getConfig().getLong("portals.rotation-seconds",1800))*1000;
+        var y=new YamlConfiguration();y.set("active",replacement);y.set("permanent",permanent);y.set("next-rotation",next);y.set("last-reset",lastReset);
+        try{saveAtomic(y);}catch(IOException ex){plugin.getLogger().severe("Portal rotation persistence failed: "+ex.getMessage());return false;}
+        active.clear();active.addAll(replacement);nextRotation=next;warned=false;
         for(Player p:w.getPlayers()){p.sendMessage("Twilight extraction portals have relocated.");list(p);}return true;
     }
     void tick(){

@@ -212,6 +212,7 @@ public final class TwilightPlugin extends JavaPlugin {
             if(action.equals("mobs")&&sender instanceof org.bukkit.entity.Player p){menus.mobs(p);return true;}
             if(sender instanceof org.bukkit.entity.Player player){
                 switch(action){
+                    case "spawnmob" -> {if(args.length<2||args.length>3||(args.length==3&&!args[2].equalsIgnoreCase("elite"))){sender.sendMessage("/vtz spawnmob <type> [elite]");return true;}boolean spawned=mobs.manualSpawn(player,args[1].toLowerCase(java.util.Locale.ROOT),args.length==3);sender.sendMessage(spawned?"Mob spawned.":"Spawn rejected: ring, cap, loot table, safe ground or mob access.");if(spawned)core.audit("MOB_SPAWN",player,args[1],"Manual mob spawn",java.util.Map.of("elite",Boolean.toString(args.length==3)));return true;}
                     case "setcenter" -> {try{setCenter(player);}catch(RuntimeException ex){sender.sendMessage(ex.getMessage());return true;}}
                     case "setspawn" -> {if(ring(player.getLocation())!=0){sender.sendMessage("Stand in the sanctuary.");return true;}travel.setLocation("entry.location",player.getLocation());}
                     case "setexit" -> {if(inWorld(player.getLocation())){sender.sendMessage("Exit must be outside Twilight.");return true;}travel.setLocation("exit",player.getLocation());}
