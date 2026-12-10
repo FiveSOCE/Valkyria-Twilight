@@ -16,6 +16,11 @@ portals:
   warning-seconds: 60
   minimum-player-distance: 15
   minimum-boundary-distance: 10
+  # Only load already-generated chunks; never generate new terrain.
+  load-existing-chunks: true
+  max-chunk-loads-per-rotation: 16
+  excluded-regions: []
+  allowed-floor-materials: []
 spawning:
   global-cap: 1000
   pack-size: 12

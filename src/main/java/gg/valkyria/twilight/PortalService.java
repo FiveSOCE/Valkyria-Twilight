@@ -17,6 +17,7 @@ final class PortalService implements Listener {
     private final File file;
     private long nextRotation;
     private boolean warned;
+    private int chunkLoadsRemaining;
     private String lastReset="";
     private final Map<Location,org.bukkit.entity.TextDisplay> holograms=new HashMap<>();
     PortalService(TwilightPlugin plugin,TravelService travel){
@@ -79,7 +80,12 @@ final class PortalService implements Listener {
         for(int i=0;i<256;i++){
             double a=random.nextDouble()*Math.PI*2,r=Math.sqrt(lo*lo+random.nextDouble()*(hi*hi-lo*lo));
             int x=(int)Math.floor(cx+Math.cos(a)*r),z=(int)Math.floor(cz+Math.sin(a)*r);
-            if(!w.isChunkLoaded(x>>4,z>>4))continue;
+            if(!w.isChunkLoaded(x>>4,z>>4)){
+                if(!plugin.getConfig().getBoolean("portals.load-existing-chunks",true)||!w.isChunkGenerated(x>>4,z>>4))continue;
+                if(chunkLoadsRemaining<=0)continue;
+                chunkLoadsRemaining--;
+                if(!w.loadChunk(x>>4,z>>4,false))continue;
+            }
             int y=w.getHighestBlockYAt(x,z)+1;
             Location l=new Location(w,x+.5,y,z+.5);
             if(plugin.ring(l)!=ring||l.getBlock().isLiquid()||!l.getBlock().isPassable()||!l.clone().add(0,1,0).getBlock().isPassable())continue;
@@ -102,6 +108,7 @@ final class PortalService implements Listener {
     }
     boolean rotate(){
         World w=Bukkit.getWorld(plugin.getConfig().getString("world","twilight"));if(w==null)return false;
+        chunkLoadsRemaining=Math.max(0,Math.min(32,plugin.getConfig().getInt("portals.max-chunk-loads-per-rotation",16)));
         var replacement=new ArrayList<Location>();
         for(int ring=1;ring<=4;ring++)for(int i=0;i<plugin.getConfig().getInt("portals.per-ring",2);i++){
             Location l=candidate(w,ring,replacement);
