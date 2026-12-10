@@ -9,7 +9,7 @@ import org.bukkit.event.entity.*;
 import org.bukkit.event.player.*;
 import org.bukkit.event.inventory.*;
 import org.bukkit.projectiles.ProjectileSource;
-import org.bukkit.inventory.InventoryType;
+import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.Material;
 
 /** World-scoped baseline protections. Combat-tag and faction adapters are still required before opening. */
