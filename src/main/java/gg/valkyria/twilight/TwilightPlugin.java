@@ -27,7 +27,7 @@ public final class TwilightPlugin extends JavaPlugin {
         getServer().getScheduler().runTaskTimer(this,portals::tick,20L,20L);
         try {
             var loot=new ConfiguredLoot(getConfig().getConfigurationSection("loot"));
-            mobs=new MobEngine(this,loot,new RewardDelivery((player,item)->item));
+            mobs=new MobEngine(this,loot,new RewardDelivery(new BackpackBridge(this)));
             getServer().getPluginManager().registerEvents(mobs,this);
             long interval=20L;
             getServer().getScheduler().runTaskTimer(this,mobs::tick,interval,interval);
