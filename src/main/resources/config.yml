@@ -144,3 +144,15 @@ discord:
 production:
   # Set true only after integrated live-server testing. Opening is console-only.
   live-tests-approved: false
+
+# GUI titles can use {title}, {mob} and {ring} placeholders.
+gui-titles:
+  tables: 'Twilight | Loot tables'
+  entries: '{title}'
+  entry: 'Twilight | Edit reward'
+  mobs: 'Twilight | Mobs'
+  mob: 'Twilight | {mob}'
+  equipment: 'Twilight | {mob} | Ring {ring}'
+  effects: 'Twilight | {mob} effects'
+  rings: 'Twilight | Ring boundaries'
+  portals: 'Twilight | Portals'

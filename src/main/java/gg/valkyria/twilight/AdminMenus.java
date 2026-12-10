@@ -19,7 +19,7 @@ final class AdminMenus implements Listener {
     AdminMenus(TwilightPlugin plugin){this.plugin=plugin;}
     private Menu menu(String type,int ring,boolean elite,int page,String mob,boolean edit,int size,String title){
         Menu m=new Menu(type,ring,elite,page,mob,edit,new HashMap<>(),new Inventory[1]);
-        m.ref()[0]=Bukkit.createInventory(m,size,Component.text(title));return m;
+        m.ref()[0]=Bukkit.createInventory(m,size,Component.text(plugin.getConfig().getString("gui-titles."+type,title).replace("{mob}",mob).replace("{ring}",Integer.toString(ring)).replace("{title}",title)));return m;
     }
     private void button(Menu m,int slot,Material material,String label,List<String> lore,String action){
         ItemStack item=new ItemStack(material);ItemMeta meta=item.getItemMeta();
@@ -105,6 +105,35 @@ final class AdminMenus implements Listener {
             String field=all.get(i);
             button(m,i%45,Material.COMPARATOR,field,List.of("Current: "+root.get(field,true),"Left + / Right -","Shift: larger step"),"stat:"+field);
         }
+        button(m,45,Material.ARROW,"Back",List.of(),"back");button(m,46,Material.PAPER,"Previous",List.of(),"prev");button(m,48,Material.DIAMOND_CHESTPLATE,"Equipment",List.of("Edit each ring"),"equipment");button(m,50,Material.POTION,"Potion effects",List.of("Edit permanent effects"),"effects");button(m,52,Material.PAPER,"Next",List.of(),"next");p.openInventory(m.getInventory());
+    }
+    private static final List<String> EQUIPMENT=List.of("helmet","chestplate","leggings","boots","main-hand","off-hand");
+    private void equipmentMenu(Player p,String mob,int ring){
+        Menu m=menu("equipment",ring,false,0,mob,true,27,"Twilight | "+mob+" equipment | Ring "+ring);
+        for(int i=0;i<6;i++){
+            String slot=EQUIPMENT.get(i),value=plugin.getConfig().getString("mobs."+mob+".equipment."+ring+"."+slot,"DEFAULT");
+            Material material=Material.matchMaterial(value);if(material==null||material.isAir()||!material.isItem())material=Material.GRAY_DYE;
+            button(m,10+i,material,slot,List.of("Current: "+value,"Left: copy main hand material","Right: empty slot","Shift-click: restore default"),"slot:"+slot);
+        }
+        for(int r=1;r<=4;r++)button(m,r-1,Material.COMPASS,"Ring "+r,List.of(),"ring:"+r);
+        button(m,26,Material.ARROW,"Back",List.of(),"back");p.openInventory(m.getInventory());
+    }
+    private List<Map<String,Object>> copyEffects(String mob){
+        var rows=new ArrayList<Map<String,Object>>();
+        for(var row:plugin.getConfig().getMapList("mobs."+mob+".effects")){
+            var copy=new LinkedHashMap<String,Object>();row.forEach((k,v)->copy.put(String.valueOf(k),v));rows.add(copy);
+        }return rows;
+    }
+    private void effectsMenu(Player p,String mob,int page){
+        var types=Registry.EFFECT.stream().sorted(Comparator.comparing(e->e.getKey().toString())).toList();
+        int max=Math.max(0,(types.size()-1)/45);page=Math.max(0,Math.min(max,page));
+        Menu m=menu("effects",0,false,page,mob,true,54,"Twilight | "+mob+" potion effects");
+        var rows=copyEffects(mob);
+        for(int i=page*45;i<Math.min(types.size(),(page+1)*45);i++){
+            String key=types.get(i).getKey().toString();
+            var row=rows.stream().filter(r->key.equals(String.valueOf(r.get("type")))).findFirst();
+            button(m,i%45,row.isPresent()?Material.POTION:Material.GLASS_BOTTLE,key,List.of(row.map(r->"Level: "+((Number)r.getOrDefault("amplifier",0)).intValue()).orElse("Disabled"),"Left: enable/increase","Right: decrease/disable","Shift: remove"),"effect:"+key);
+        }
         button(m,45,Material.ARROW,"Back",List.of(),"back");button(m,46,Material.PAPER,"Previous",List.of(),"prev");button(m,52,Material.PAPER,"Next",List.of(),"next");p.openInventory(m.getInventory());
     }
     void rings(Player p){
@@ -167,6 +196,8 @@ final class AdminMenus implements Listener {
                 }
                 case "mobs" -> mobMenu(p,parts[1],0);
                 case "mob" -> {
+                    if(action.equals("equipment")){equipmentMenu(p,m.mob(),1);return;}
+                    if(action.equals("effects")){effectsMenu(p,m.mob(),0);return;}
                     if(action.equals("back")){mobs(p);return;}
                     if(action.equals("prev")||action.equals("next")){mobMenu(p,m.mob(),m.page()+(action.equals("next")?1:-1));return;}
                     String field=parts[1],key="mobs."+m.mob()+"."+field;Object old=plugin.getConfig().get(key,true);
@@ -181,6 +212,26 @@ final class AdminMenus implements Listener {
                         if(n instanceof Integer||n instanceof Long)plugin.editConfig(key,(int)Math.round(v));else plugin.editConfig(key,v);
                     }
                     mobMenu(p,m.mob(),m.page());
+                }
+                case "equipment" -> {
+                    if(action.equals("back")){mobMenu(p,m.mob(),0);return;}
+                    if(parts[0].equals("ring")){equipmentMenu(p,m.mob(),Integer.parseInt(parts[1]));return;}
+                    if(!EQUIPMENT.contains(parts[1]))return;
+                    String key="mobs."+m.mob()+".equipment."+m.ring()+"."+parts[1];
+                    Object value=e.isShiftClick()?null:e.isRightClick()?"AIR":p.getInventory().getItemInMainHand().getType().name();
+                    plugin.editConfig(key,value);plugin.core().audit("MOB_EQUIPMENT_EDIT",p,key,"Equipment updated",Map.of());equipmentMenu(p,m.mob(),m.ring());
+                }
+                case "effects" -> {
+                    if(action.equals("back")){mobMenu(p,m.mob(),0);return;}
+                    if(action.equals("prev")||action.equals("next")){effectsMenu(p,m.mob(),m.page()+(action.equals("next")?1:-1));return;}
+                    String key=action.substring("effect:".length());
+                    var namespaced=NamespacedKey.fromString(key);if(namespaced==null||Registry.EFFECT.get(namespaced)==null)return;
+                    var rows=copyEffects(m.mob());var found=rows.stream().filter(r->key.equals(String.valueOf(r.get("type")))).findFirst();
+                    int old=found.map(r->((Number)r.getOrDefault("amplifier",0)).intValue()).orElse(-1);
+                    rows.removeIf(r->key.equals(String.valueOf(r.get("type"))));
+                    int next=e.isShiftClick()?-1:Math.min(10,old+(e.isRightClick()?-1:1));
+                    if(next>=0)rows.add(new LinkedHashMap<>(Map.of("type",key,"amplifier",next)));
+                    plugin.editConfig("mobs."+m.mob()+".effects",rows);plugin.core().audit("MOB_EFFECT_EDIT",p,m.mob(),"Potion effect updated",Map.of("effect",key));effectsMenu(p,m.mob(),m.page());
                 }
                 case "rings" -> {
                     int index=Integer.parseInt(parts[1]);var radii=new ArrayList<>(plugin.getConfig().getDoubleList("radii"));
