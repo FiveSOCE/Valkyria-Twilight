@@ -17,10 +17,14 @@ final class MobEngine implements Listener {
     private final NamespacedKey marker;
     private final Random random = new Random();
     private final Map<UUID,Tracked> active = new HashMap<>();
-    private record Tracked(LivingEntity entity, int ring, String type, boolean elite, MobStats stats, Location origin) {}
+    private final MobAbilities abilities;
+    private int spawnTick;
+    private final Set<UUID> abilityDamage = new HashSet<>();
+    record Tracked(LivingEntity entity, int ring, String type, boolean elite, MobStats stats, Location origin) {}
     MobEngine(TwilightPlugin plugin,ConfiguredLoot loot,RewardDelivery rewards) {
         this.plugin=plugin; this.loot=loot; this.rewards=rewards;
         marker=new NamespacedKey(plugin,"twilight_mob");
+        abilities=new MobAbilities(plugin,this);
     }
     void tick() {
         World world=Bukkit.getWorld(plugin.getConfig().getString("world","twilight"));
@@ -29,11 +33,14 @@ final class MobEngine implements Listener {
         double despawn=plugin.getConfig().getDouble("spawning.despawn-distance",105);
         for(var it=active.values().iterator();it.hasNext();) {
             var t=it.next();var e=t.entity();
-            if(!e.isValid()||e.isDead()){it.remove();continue;}
-            if(players.stream().noneMatch(p->p.getLocation().distanceSquared(e.getLocation())<=despawn*despawn)){e.remove();it.remove();continue;}
+            if(!e.isValid()||e.isDead()){abilities.remove(e.getUniqueId());it.remove();continue;}
+            if(players.stream().noneMatch(p->p.getLocation().distanceSquared(e.getLocation())<=despawn*despawn)){e.remove();abilities.remove(e.getUniqueId());it.remove();continue;}
             if(plugin.ring(e.getLocation())!=t.ring())e.teleport(t.origin());
+            abilities.tick(t);
         }
         if(!plugin.getConfig().getBoolean("development.mob-testing",false))return;
+        if(++spawnTick<Math.max(1,plugin.getConfig().getInt("spawning.interval-seconds",5)))return;
+        spawnTick=0;
         int cap=plugin.getConfig().getInt("spawning.global-cap",1000);
         var shuffled=new ArrayList<>(players);Collections.shuffle(shuffled,random);
         for(Player player:shuffled) {
@@ -49,7 +56,11 @@ final class MobEngine implements Listener {
             for(int i=0;i<count;i++){
                 Location point=anchor.clone().add(random.nextInt(9)-4,0,random.nextInt(9)-4);
                 point=ground(point,ring,players);
-                if(point!=null)spawn(point,ring);
+                if(point!=null && point.distanceSquared(player.getLocation())<=range*range && active.size()<cap) {
+                    Location candidate=point;
+                    boolean allowed=players.stream().filter(q->plugin.ring(q.getLocation())==ring&&q.getLocation().distanceSquared(candidate)<=range*range).allMatch(q->active.values().stream().filter(t->t.ring()==ring&&t.entity().getLocation().distanceSquared(q.getLocation())<=range*range).count()<caps.get(ring-1));
+                    if(allowed)spawn(point,ring);
+                }
             }
         }
     }
@@ -101,7 +112,7 @@ final class MobEngine implements Listener {
         e.setCanPickupItems(false);e.setPersistent(false);
         e.setGlowing(elite);e.setCustomNameVisible(true);
         var t=new Tracked(e,ring,type,elite,stats,loc.clone());
-        active.put(e.getUniqueId(),t);name(t);
+        active.put(e.getUniqueId(),t);equip(t);name(t);
     }
     private void set(LivingEntity e,Attribute a,double value){var attr=e.getAttribute(a);if(attr!=null)attr.setBaseValue(value);}
     private void name(Tracked t){
@@ -118,13 +129,14 @@ final class MobEngine implements Listener {
         Entity source=e.getDamager();
         if(source instanceof Projectile p&&p.getShooter() instanceof Entity shooter)source=shooter;
         var t=active.get(source.getUniqueId());
-        if(t!=null)e.setDamage(t.stats().damage());
+        if(t!=null&&!(e.getDamager() instanceof Arrow arrow&&arrow.getPersistentDataContainer().has(new NamespacedKey(plugin,"ability_arrow"),PersistentDataType.BYTE))&&!abilityDamage.contains(source.getUniqueId()))e.setDamage(abilities.attackDamage(t));
     }
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
     public void transform(EntityTransformEvent e){if(active.containsKey(e.getEntity().getUniqueId()))e.setCancelled(true);}
     @EventHandler(priority=EventPriority.HIGHEST)
     public void death(EntityDeathEvent e){
         var t=active.remove(e.getEntity().getUniqueId());
+        abilities.remove(e.getEntity().getUniqueId());
         if(t==null){
             if(e.getEntity().getPersistentDataContainer().has(marker,PersistentDataType.BYTE)){e.getDrops().clear();e.setDroppedExp(0);}
             return;
@@ -141,6 +153,27 @@ final class MobEngine implements Listener {
         for(int i=0;i<rolls;i++)rewards.give(killer,loot.roll(t.ring(),t.elite(),random));
         killer.giveExp(t.stats().xp());
     }
-    void clear(){active.values().forEach(t->t.entity().remove());active.clear();}
+    void clear(){active.values().forEach(t->t.entity().remove());active.clear();abilities.clear();}
+    Collection<Tracked> tracked(){return active.values();}
+    boolean tracked(UUID id){return active.containsKey(id);}
+    void abilityHit(Tracked t,Player player,double damage){
+        if(!t.entity().isValid()||t.entity().isDead()||player.isDead()||plugin.ring(player.getLocation())!=t.ring())return;
+        UUID id=t.entity().getUniqueId();abilityDamage.add(id);
+        try{player.damage(damage,t.entity());}finally{abilityDamage.remove(id);}
+    }
+    private void equip(Tracked t){
+        var eq=t.entity().getEquipment();if(eq==null)return;
+        String tier=switch(t.ring()){case 1->"LEATHER";case 2->"CHAINMAIL";case 3->"IRON";default->"DIAMOND";};
+        if(Set.of("warrior","archer","assassin","berserker").contains(t.type())){
+            eq.setHelmet(new org.bukkit.inventory.ItemStack(Material.valueOf(tier+"_HELMET")));
+            eq.setChestplate(new org.bukkit.inventory.ItemStack(Material.valueOf(tier+"_CHESTPLATE")));
+            eq.setLeggings(new org.bukkit.inventory.ItemStack(Material.valueOf(tier+"_LEGGINGS")));
+            eq.setBoots(new org.bukkit.inventory.ItemStack(Material.valueOf(tier+"_BOOTS")));
+            String weaponTier=switch(t.ring()){case 1->"WOODEN";case 2->"STONE";case 3->"IRON";default->"DIAMOND";};
+            Material weapon=t.type().equals("archer")?Material.BOW:Material.valueOf(weaponTier+(t.type().equals("berserker")?"_AXE":"_SWORD"));
+            eq.setItemInMainHand(new org.bukkit.inventory.ItemStack(weapon));
+        }
+        eq.setHelmetDropChance(0);eq.setChestplateDropChance(0);eq.setLeggingsDropChance(0);eq.setBootsDropChance(0);eq.setItemInMainHandDropChance(0);eq.setItemInOffHandDropChance(0);
+    }
     int count(){return active.size();}
 }

@@ -18,7 +18,7 @@ public final class TwilightPlugin extends JavaPlugin {
             var loot=new ConfiguredLoot(getConfig().getConfigurationSection("loot"));
             mobs=new MobEngine(this,loot,new RewardDelivery((player,item)->item));
             getServer().getPluginManager().registerEvents(mobs,this);
-            long interval=Math.max(1,getConfig().getLong("spawning.interval-seconds",5))*20L;
+            long interval=20L;
             getServer().getScheduler().runTaskTimer(this,mobs::tick,interval,interval);
         } catch(RuntimeException e){
             getLogger().severe("Invalid mob/loot configuration: "+e.getMessage());
