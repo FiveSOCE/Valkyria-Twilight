@@ -152,7 +152,8 @@ final class MobEngine implements Listener {
         if(!source.getUniqueId().equals(killer.getUniqueId()))return;
         int rolls=t.elite()?plugin.getConfig().getInt("elite.loot-rolls",2):1;
         for(int i=0;i<rolls;i++){
-            var reward=loot.roll(t.ring(),t.elite(),random);
+            ConfiguredLoot.RewardItem reward;
+            try{reward=loot.roll(t.ring(),t.elite(),random,killer);}catch(RuntimeException ex){plugin.getLogger().severe("Reward issuance failed for "+killer.getUniqueId()+": "+ex);continue;}
             rewards.give(killer,reward.item());
             if(reward.rare())plugin.rareReward(killer,reward.item(),t.ring(),t.elite());
         }

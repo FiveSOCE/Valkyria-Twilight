@@ -7,7 +7,7 @@ import org.bukkit.inventory.ItemStack;
 
 /** Validated independent normal and elite loot tables. No fallback for disabled tables. */
 final class ConfiguredLoot {
-    record RewardItem(ItemStack item,boolean rare){}
+    record RewardItem(ItemStack item,boolean rare,Map<?,?> factory){}
     private final Map<String,LootTable<RewardItem>> tables=new HashMap<>();
     ConfiguredLoot(ConfigurationSection root) {
         if(root==null)return;
@@ -19,7 +19,7 @@ final class ConfiguredLoot {
             for(Map<?,?> row:table.getMapList("entries")) {
                 Object item=row.get("item");
                 ItemStack stack;
-                if(row.containsKey("factory"))stack=SuiteRewards.create(row);
+                if(row.containsKey("factory"))stack=SuiteRewards.preview(row);
                 else if(item instanceof ItemStack s)stack=s.clone();
                 else {
                     Material material=Material.matchMaterial(String.valueOf(row.get("material")));
@@ -28,8 +28,10 @@ final class ConfiguredLoot {
                 }
                 if(stack.getType().isAir())throw new IllegalArgumentException("Air reward in "+key);
                 int min=integer(row,"min",1),max=integer(row,"max",min);
+                if(row.containsKey("factory")&&(min!=1||max!=1))throw new IllegalArgumentException("Factory rewards must have min=max=1");
+                if(!row.containsKey("factory")&&stack.hasItemMeta()&&stack.getItemMeta().getPersistentDataContainer().getKeys().stream().anyMatch(k->!k.getNamespace().equals("minecraft")))throw new IllegalArgumentException("Plugin-tagged items require a native reward factory");
                 if(max>stack.getMaxStackSize())throw new IllegalArgumentException("Reward exceeds stack size in "+key);
-                entries.add(new LootTable.Entry<>(new RewardItem(stack,Boolean.TRUE.equals(row.get("rare"))),number(row,"weight",1),min,max));
+                entries.add(new LootTable.Entry<>(new RewardItem(stack,Boolean.TRUE.equals(row.get("rare")),row.containsKey("factory")?Map.copyOf(row):null),number(row,"weight",1),min,max));
             }
             var loot=new LootTable<>(entries);
             if(!loot.isEmpty())tables.put(key,loot);
@@ -44,10 +46,11 @@ final class ConfiguredLoot {
         return (int)v;
     }
     boolean available(int ring,boolean elite){return tables.containsKey(ring+"."+(elite?"elite":"normal"));}
-    RewardItem roll(int ring,boolean elite,java.util.random.RandomGenerator random) {
+    RewardItem roll(int ring,boolean elite,java.util.random.RandomGenerator random,org.bukkit.entity.Player player) {
         var table=tables.get(ring+"."+(elite?"elite":"normal"));
         if(table==null)throw new IllegalStateException("Disabled loot table");
         var reward=table.roll(random);
-        ItemStack stack=reward.value().item().clone();stack.setAmount(reward.amount());return new RewardItem(stack,reward.value().rare());
+        ItemStack stack=reward.value().factory()==null?reward.value().item().clone():SuiteRewards.create(reward.value().factory(),player);
+        if(reward.value().factory()==null)stack.setAmount(reward.amount());return new RewardItem(stack,reward.value().rare(),null);
     }
 }

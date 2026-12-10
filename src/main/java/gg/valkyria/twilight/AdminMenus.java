@@ -65,7 +65,7 @@ final class AdminMenus implements Listener {
     }
     private static double number(Map<?,?> row,String key,double fallback){Object v=row.get(key);return v instanceof Number n?n.doubleValue():fallback;}
     private ItemStack stack(Map<?,?> row){
-        if(row.containsKey("factory"))return SuiteRewards.create(row);
+        if(row.containsKey("factory"))return SuiteRewards.preview(row);
         if(row.get("item") instanceof ItemStack item)return item.clone();
         Material mat=Material.matchMaterial(String.valueOf(row.get("material")));
         return mat==null||!mat.isItem()||mat.isAir()?null:new ItemStack(mat);
