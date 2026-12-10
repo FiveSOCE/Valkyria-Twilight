@@ -12,12 +12,19 @@ public final class TwilightPlugin extends JavaPlugin {
     private PortalService portals;
     private AdminMenus menus;
     private DiscordBridge discord;
+    private CoreBridge core;
+    CoreBridge core(){return core;}
+    boolean accessOpen(){return getConfig().getBoolean("enabled",false)&&getConfig().getBoolean("production.live-tests-approved",false)&&core.ready()&&combat.ready()&&factions.ready()&&backpacks.ready()&&statistics.ready();}
+    boolean travelOpen(){return accessOpen()||getConfig().getBoolean("development.travel-testing",false);}
+    boolean mobOpen(){return accessOpen()||getConfig().getBoolean("development.mob-testing",false);}
+    boolean canEnter(org.bukkit.entity.Player p){return accessOpen()||(getConfig().getBoolean("development.travel-testing",false)&&p.hasPermission("valkyriatwilight.bypass"));}
     void rareReward(org.bukkit.entity.Player player,org.bukkit.inventory.ItemStack item,int ring,boolean elite){
         statistics.record(player,java.util.Map.of("rare_rewards",1L));
         String reward=item.getAmount()+"x "+item.getType().name().toLowerCase(java.util.Locale.ROOT).replace('_',' ');
         String announcement=player.getName()+" found "+reward+" in Twilight Ring "+ring+(elite?" (Elite)!":"!");
         getServer().broadcast(net.kyori.adventure.text.Component.text(announcement));
         getLogger().info("Rare reward: "+announcement);
+        core.audit("RARE_REWARD",player,reward,announcement,java.util.Map.of("ring",Integer.toString(ring)));
         discord.publish("Twilight rare reward",java.util.Map.of("Player",player.getName(),"Reward",reward,"Ring",Integer.toString(ring),"Elite",Boolean.toString(elite)));
     }
     PortalService portals(){return portals;}
@@ -33,6 +40,7 @@ public final class TwilightPlugin extends JavaPlugin {
     @Override public void onEnable() {
         saveDefaultConfig();
         discord=new DiscordBridge(this);
+        core=new CoreBridge(this);
         try { loadLayout(); } catch (IllegalArgumentException e) {
             getLogger().severe(e.getMessage()); getServer().getPluginManager().disablePlugin(this); return;
         }
@@ -108,7 +116,7 @@ public final class TwilightPlugin extends JavaPlugin {
         }
     }
     private boolean emptyAndClosed(){
-        return !getConfig().getBoolean("development.travel-testing",false)&&getServer().getOnlinePlayers().stream().noneMatch(p->inWorld(p.getLocation()));
+        return !travelOpen()&&!getConfig().getBoolean("enabled",false)&&getServer().getOnlinePlayers().stream().noneMatch(p->inWorld(p.getLocation()));
     }
     private void reloadClosed(){
         if(!emptyAndClosed())throw new IllegalStateException("Close and evacuate Twilight first.");
@@ -135,7 +143,7 @@ public final class TwilightPlugin extends JavaPlugin {
     }
     private void setCenter(org.bukkit.entity.Player actor){
         Location location=actor.getLocation();
-        if(!inWorld(location)||getConfig().getBoolean("development.travel-testing",false)||getServer().getOnlinePlayers().stream().anyMatch(p->!p.equals(actor)&&inWorld(p.getLocation())))throw new IllegalStateException("Close Twilight and evacuate other players before changing its centre.");
+        if(!inWorld(location)||travelOpen()||getConfig().getBoolean("enabled",false)||getServer().getOnlinePlayers().stream().anyMatch(p->!p.equals(actor)&&inWorld(p.getLocation())))throw new IllegalStateException("Close Twilight and evacuate other players before changing its centre.");
         var next=new RingLayout(location.getX(),location.getZ(),getConfig().getDoubleList("radii"));
         getConfig().set("center.x",location.getX());getConfig().set("center.z",location.getZ());layout=next;saveConfig();mobs.clear();portals.invalidateLayout();
     }
@@ -147,7 +155,7 @@ public final class TwilightPlugin extends JavaPlugin {
     }
     @Override public boolean onCommand(CommandSender sender,Command command,String label,String[] args) {
         if(command.getName().equals("vtz") && args.length==1 && args[0].equalsIgnoreCase("status")) {
-            sender.sendMessage("ValkyriaTwilight: development foundation; entry disabled. World: "+getConfig().getString("world")+" | Tracked mobs: "+(mobs==null?0:mobs.count())); return true;
+            sender.sendMessage("ValkyriaTwilight: "+(accessOpen()?"OPEN":"CLOSED")+" | World: "+getConfig().getString("world")+" | Tracked mobs: "+(mobs==null?0:mobs.count())); return true;
         }
         if(command.getName().equals("twilight")){
             if(args.length>=1&&args[0].equalsIgnoreCase("top")){
@@ -171,6 +179,7 @@ public final class TwilightPlugin extends JavaPlugin {
         }
         if(command.getName().equals("vtz")){
             String action=args.length==0?"":args[0].toLowerCase(java.util.Locale.ROOT);
+            if(!action.isEmpty()&&!sender.hasPermission("valkyriatwilight.admin."+action)){sender.sendMessage("You do not have permission.");return true;}
             if(action.equals("evacuate")||action.equals("disable")){
                 getConfig().set("development.travel-testing",false);getConfig().set("development.mob-testing",false);getConfig().set("enabled",false);saveConfig();
                 travel.close();mobs.clear();
@@ -178,13 +187,22 @@ public final class TwilightPlugin extends JavaPlugin {
                 for(var player:getServer().getOnlinePlayers())if(inWorld(player.getLocation())){
                     if(travel.evacuate(player))moved++;else failed++;
                 }
+                core.audit("ZONE_CLOSED",sender,"twilight","Zone closed",java.util.Map.of("evacuated",Integer.toString(moved),"failed",Integer.toString(failed)));
                 discord.publish("Twilight closed",java.util.Map.of("Evacuated",Integer.toString(moved),"Failed",Integer.toString(failed)));
                 sender.sendMessage("Twilight closed. Evacuated "+moved+"; failed "+failed+".");return true;
             }
             if(action.equals("reload")){try{reloadClosed();sender.sendMessage("Twilight configuration reloaded; zone remains closed.");}catch(RuntimeException ex){sender.sendMessage("Reload rejected: "+ex.getMessage());}return true;}
             if(action.equals("rings")&&sender instanceof org.bukkit.entity.Player p){menus.rings(p);return true;}
             if(action.equals("enable")){
-                sender.sendMessage("Public opening is blocked until production integration tests pass. Use development configuration on an isolated server.");return true;
+                if(!(sender instanceof org.bukkit.command.ConsoleCommandSender)){sender.sendMessage("Console only.");return true;}
+                if(!getConfig().getBoolean("production.live-tests-approved",false)){sender.sendMessage("Production tests must be approved in configuration first.");return true;}
+                var spawn=travel.location("entry.location");var exit=travel.location("exit");
+                if(!core.ready()||!combat.ready()||!factions.ready()||!backpacks.ready()||!statistics.ready()||spawn==null||ring(spawn)!=0||exit==null||inWorld(exit)){sender.sendMessage("Opening blocked: required services or entry/exit configuration unavailable.");return true;}
+                if(!portals.rotate()){sender.sendMessage("Opening blocked: could not establish all extraction portals.");return true;}
+                getConfig().set("development.travel-testing",false);getConfig().set("development.mob-testing",false);getConfig().set("enabled",true);saveConfig();
+                core.audit("ZONE_OPENED",sender,"twilight","Zone opened",java.util.Map.of());
+                discord.publish("Twilight opened",java.util.Map.of("World",getConfig().getString("world","twilight")));
+                sender.sendMessage("Twilight opened.");return true;
             }
             if(action.equals("killmobs")){mobs.clear();sender.sendMessage("Tracked mobs removed.");return true;}
             if(action.equals("rotateportals")){sender.sendMessage(portals.rotate()?"Portals relocated.":"No complete set of safe loaded locations found.");return true;}

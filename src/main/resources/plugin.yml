@@ -16,5 +16,61 @@ permissions:
     default: true
   valkyriatwilight.admin:
     default: op
+    children:
+      valkyriatwilight.admin.status: true
+      valkyriatwilight.admin.reload: true
+      valkyriatwilight.admin.rings: true
+      valkyriatwilight.admin.setcenter: true
+      valkyriatwilight.admin.enable: true
+      valkyriatwilight.admin.disable: true
+      valkyriatwilight.admin.evacuate: true
+      valkyriatwilight.admin.killmobs: true
+      valkyriatwilight.admin.rotateportals: true
+      valkyriatwilight.admin.portals: true
+      valkyriatwilight.admin.debug: true
+      valkyriatwilight.admin.loot: true
+      valkyriatwilight.admin.mobs: true
+      valkyriatwilight.admin.setspawn: true
+      valkyriatwilight.admin.setexit: true
+      valkyriatwilight.admin.addportal: true
+      valkyriatwilight.admin.removeportal: true
+      valkyriatwilight.admin.spawnmob: true
   valkyriatwilight.bypass:
+    default: false
+
+  valkyriatwilight.admin.status:
+    default: false
+  valkyriatwilight.admin.reload:
+    default: false
+  valkyriatwilight.admin.rings:
+    default: false
+  valkyriatwilight.admin.setcenter:
+    default: false
+  valkyriatwilight.admin.enable:
+    default: false
+  valkyriatwilight.admin.disable:
+    default: false
+  valkyriatwilight.admin.evacuate:
+    default: false
+  valkyriatwilight.admin.killmobs:
+    default: false
+  valkyriatwilight.admin.rotateportals:
+    default: false
+  valkyriatwilight.admin.portals:
+    default: false
+  valkyriatwilight.admin.debug:
+    default: false
+  valkyriatwilight.admin.loot:
+    default: false
+  valkyriatwilight.admin.mobs:
+    default: false
+  valkyriatwilight.admin.setspawn:
+    default: false
+  valkyriatwilight.admin.setexit:
+    default: false
+  valkyriatwilight.admin.addportal:
+    default: false
+  valkyriatwilight.admin.removeportal:
+    default: false
+  valkyriatwilight.admin.spawnmob:
     default: false

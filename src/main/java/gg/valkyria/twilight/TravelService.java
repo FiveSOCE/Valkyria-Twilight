@@ -40,7 +40,7 @@ final class TravelService implements Listener {
     }
     boolean entry(Player p){
         UUID id=p.getUniqueId();
-        if(!p.hasPermission("valkyriatwilight.bypass")||!plugin.getConfig().getBoolean("development.travel-testing",false)){p.sendMessage("Twilight Zone is closed for development.");return false;}
+        if(!plugin.canEnter(p)){p.sendMessage("Twilight Zone is closed for development.");return false;}
         if(plugin.inWorld(p.getLocation())||combat.tagged(id)||pending.containsKey(id)||System.currentTimeMillis()<cooldown.getOrDefault(id,0L)){p.sendMessage("Entry unavailable: combat, cooldown or pending entry.");return false;}
         Location spawn=location("entry.location");
         if(spawn==null||plugin.ring(spawn)!=0){p.sendMessage("Twilight sanctuary is not configured.");return false;}
@@ -48,7 +48,7 @@ final class TravelService implements Listener {
         p.sendMessage("Entering Twilight in "+seconds+" seconds. Do not move.");
         pending.put(id,Bukkit.getScheduler().runTaskLater(plugin,()->{
             pending.remove(id);
-            if(!p.isOnline()||p.isDead()||combat.tagged(id)||!plugin.getConfig().getBoolean("development.travel-testing",false))return;
+            if(!p.isOnline()||p.isDead()||combat.tagged(id)||!plugin.canEnter(p))return;
             if(transfer(p,spawn))cooldown.put(id,System.currentTimeMillis()+Math.max(0,plugin.getConfig().getInt("entry.cooldown-seconds",30))*1000L);
         },Math.max(1,seconds*20L)));return true;
     }
@@ -81,7 +81,7 @@ final class TravelService implements Listener {
         Player p=e.getPlayer();
         Bukkit.getScheduler().runTask(plugin,()->{
             if(!p.isOnline()||!plugin.inWorld(p.getLocation()))return;
-            if(plugin.getConfig().getBoolean("development.travel-testing",false)&&p.hasPermission("valkyriatwilight.bypass"))return;
+            if(plugin.canEnter(p))return;
             if(!evacuate(p)){p.sendMessage("Twilight is closed; exit unavailable. Contact staff.");plugin.getLogger().warning("Offline evacuation failed for "+p.getUniqueId());}
         });
     }

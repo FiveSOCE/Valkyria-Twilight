@@ -39,7 +39,7 @@ final class MobEngine implements Listener {
             if(plugin.ring(e.getLocation())!=t.ring())e.teleport(t.origin());
             abilities.tick(t);
         }
-        if(!plugin.getConfig().getBoolean("development.mob-testing",false))return;
+        if(!plugin.mobOpen())return;
         if(++spawnTick<Math.max(1,plugin.getConfig().getInt("spawning.interval-seconds",5)))return;
         spawnTick=0;
         int cap=plugin.getConfig().getInt("spawning.global-cap",1000);

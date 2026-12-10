@@ -100,7 +100,7 @@ final class PortalService implements Listener {
         for(Player p:w.getPlayers()){p.sendMessage("Twilight extraction portals have relocated.");list(p);}return true;
     }
     void tick(){
-        if(!plugin.getConfig().getBoolean("development.travel-testing",false)){close();return;}
+        if(!plugin.travelOpen()){close();return;}
         refreshHolograms();
         long now=System.currentTimeMillis();
         if(now>=nextRotation){if(!rotate())nextRotation=now+10000;}
@@ -114,7 +114,7 @@ final class PortalService implements Listener {
     }
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
     public void move(PlayerMoveEvent e){
-        if(e instanceof org.bukkit.event.player.PlayerTeleportEvent||e.getTo()==null||!plugin.getConfig().getBoolean("development.travel-testing",false)||plugin.ring(e.getTo())<=0)return;
+        if(e instanceof org.bukkit.event.player.PlayerTeleportEvent||e.getTo()==null||!plugin.travelOpen()||plugin.ring(e.getTo())<=0)return;
         for(Location l:all())if(l.getWorld().equals(e.getTo().getWorld())&&l.distanceSquared(e.getTo())<=2.25){
             Player p=e.getPlayer();Bukkit.getScheduler().runTask(plugin,()->{
                 if(p.isOnline()&&p.getWorld().equals(l.getWorld())&&p.getLocation().distanceSquared(l)<=2.25&&all().contains(l)&&travel.extract(p,true))p.playSound(p.getLocation(),Sound.ENTITY_ENDERMAN_TELEPORT,1,1);

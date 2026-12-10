@@ -144,7 +144,7 @@ final class AdminMenus implements Listener {
                             ItemStack held=p.getInventory().getItemInMainHand();if(held.getType().isAir()){p.sendMessage("Hold a reward item first.");return;}
                             var rows=entries(key);var row=new LinkedHashMap<String,Object>();ItemStack copy=held.clone();copy.setAmount(1);
                             row.put("item",copy);row.put("weight",1.0);row.put("min",1);row.put("max",1);rows.add(row);
-                            plugin.editConfig(key+".entries",rows);tableMenu(p,m.ring(),m.elite(),m.page(),true);
+                            plugin.editConfig(key+".entries",rows);plugin.core().audit("LOOT_EDIT",p,key,"Loot table modified",Map.of());tableMenu(p,m.ring(),m.elite(),m.page(),true);
                         }
                         case "toggle" -> {if(m.edit()){plugin.editConfig(key+".enabled",!plugin.getConfig().getBoolean(key+".enabled",true));tableMenu(p,m.ring(),m.elite(),m.page(),true);}}
                     }
