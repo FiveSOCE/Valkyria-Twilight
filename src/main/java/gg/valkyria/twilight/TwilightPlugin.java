@@ -14,6 +14,8 @@ public final class TwilightPlugin extends JavaPlugin {
     private final FactionBridge factions=new FactionBridge();
     FactionBridge factions(){return factions;}
     private BackpackBridge backpacks;
+    private StatisticsService statistics;
+    StatisticsService statistics(){return statistics;}
     CombatBridge combat(){return combat;}
     TravelService travel(){return travel;}
     boolean inWorld(Location l){return l!=null&&l.getWorld()!=null&&l.getWorld().getName().equals(getConfig().getString("world"));}
@@ -22,6 +24,8 @@ public final class TwilightPlugin extends JavaPlugin {
         try { loadLayout(); } catch (IllegalArgumentException e) {
             getLogger().severe(e.getMessage()); getServer().getPluginManager().disablePlugin(this); return;
         }
+        try{statistics=new StatisticsService(this);}catch(RuntimeException e){getLogger().severe(e.toString());getServer().getPluginManager().disablePlugin(this);return;}
+        getServer().getScheduler().runTaskTimer(this,statistics::tick,20L,20L);
         travel=new TravelService(this,combat);
         backpacks=new BackpackBridge(this);
         var restrictions=new PlayerRestrictions(this);
@@ -45,7 +49,7 @@ public final class TwilightPlugin extends JavaPlugin {
         }
         getLogger().warning("Development foundation only. Entry remains disabled until protection and integrations are implemented.");
     }
-    @Override public void onDisable(){if(mobs!=null)mobs.clear();if(travel!=null)travel.close();}
+    @Override public void onDisable(){if(mobs!=null)mobs.clear();if(travel!=null)travel.close();if(statistics!=null)statistics.close();}
     private void loadLayout() {
         layout = new RingLayout(getConfig().getDouble("center.x"),getConfig().getDouble("center.z"),getConfig().getDoubleList("radii"));
     }
@@ -57,6 +61,18 @@ public final class TwilightPlugin extends JavaPlugin {
             sender.sendMessage("ValkyriaTwilight: development foundation; entry disabled. World: "+getConfig().getString("world")+" | Tracked mobs: "+(mobs==null?0:mobs.count())); return true;
         }
         if(command.getName().equals("twilight")){
+            if(args.length>=1&&args[0].equalsIgnoreCase("top")){
+                String metric=args.length>1?args[1].toLowerCase(java.util.Locale.ROOT):"mob_kills";
+                String scope=args.length>2&&args[2].equalsIgnoreCase("lifetime")?"lifetime":"season";
+                statistics.top(sender,scope,metric);return true;
+            }
+            if(args.length>=1&&args[0].equalsIgnoreCase("stats")&&sender instanceof org.bukkit.entity.Player player){
+                statistics.stats(player,args.length>1&&args[1].equalsIgnoreCase("lifetime")?"lifetime":"season");return true;
+            }
+            if(args.length==1&&args[0].equalsIgnoreCase("info")){
+                sender.sendMessage("Twilight: sanctuary + four combat rings. Rings 1–2 PvE, 3–4 PvPvE.");
+                sender.sendMessage("Radii: "+getConfig().getDoubleList("radii")+" | Portals: "+portals.count()+" | Development access only.");return true;
+            }
             if(args.length==1&&args[0].equalsIgnoreCase("portals")){portals.list(sender);return true;}
             if(sender instanceof org.bukkit.entity.Player player){
                 if(args.length==0){travel.entry(player);return true;}

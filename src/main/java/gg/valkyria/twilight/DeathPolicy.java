@@ -18,6 +18,9 @@ final class DeathPolicy implements Listener {
     @EventHandler(priority=EventPriority.HIGHEST)
     public void death(PlayerDeathEvent e){
         Player p=e.getEntity();if(!plugin.inWorld(p.getLocation()))return;
+        plugin.statistics().record(p,Map.of("deaths",1L));
+        Player killer=p.getKiller();
+        if(killer!=null&&!killer.getUniqueId().equals(p.getUniqueId())&&RingLayout.pvp(plugin.ring(killer.getLocation()))&&RingLayout.pvp(plugin.ring(p.getLocation())))plugin.statistics().record(killer,Map.of("player_kills",1L));
         var items=backpacks.drain(p);
         if(e.getKeepInventory()){
             e.getDrops().clear();

@@ -59,6 +59,7 @@ final class TravelService implements Listener {
         if(!combat.ready()){p.sendMessage("Extraction unavailable: CombatTag service missing.");return false;}
         if(!transfer(p,exit))return false;
         if(!combat.clear(p.getUniqueId()))plugin.getLogger().warning("Could not clear combat tag after extraction for "+p.getUniqueId());
+        plugin.statistics().record(p,Map.of("extractions",1L));
         return true;
     }
     boolean evacuate(Player p){
