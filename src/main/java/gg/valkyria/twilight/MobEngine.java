@@ -151,7 +151,11 @@ final class MobEngine implements Listener {
         if(source instanceof Projectile projectile&&projectile.getShooter() instanceof Entity shooter)source=shooter;
         if(!source.getUniqueId().equals(killer.getUniqueId()))return;
         int rolls=t.elite()?plugin.getConfig().getInt("elite.loot-rolls",2):1;
-        for(int i=0;i<rolls;i++)rewards.give(killer,loot.roll(t.ring(),t.elite(),random));
+        for(int i=0;i<rolls;i++){
+            var reward=loot.roll(t.ring(),t.elite(),random);
+            rewards.give(killer,reward.item());
+            if(reward.rare())plugin.rareReward(killer,reward.item(),t.ring(),t.elite());
+        }
         killer.giveExp(t.stats().xp());
         plugin.statistics().mob(killer,t.ring(),t.elite());
     }

@@ -11,6 +11,15 @@ public final class TwilightPlugin extends JavaPlugin {
     private TravelService travel;
     private PortalService portals;
     private AdminMenus menus;
+    private DiscordBridge discord;
+    void rareReward(org.bukkit.entity.Player player,org.bukkit.inventory.ItemStack item,int ring,boolean elite){
+        statistics.record(player,java.util.Map.of("rare_rewards",1L));
+        String reward=item.getAmount()+"x "+item.getType().name().toLowerCase(java.util.Locale.ROOT).replace('_',' ');
+        String announcement=player.getName()+" found "+reward+" in Twilight Ring "+ring+(elite?" (Elite)!":"!");
+        getServer().broadcast(net.kyori.adventure.text.Component.text(announcement));
+        getLogger().info("Rare reward: "+announcement);
+        discord.publish("Twilight rare reward",java.util.Map.of("Player",player.getName(),"Reward",reward,"Ring",Integer.toString(ring),"Elite",Boolean.toString(elite)));
+    }
     PortalService portals(){return portals;}
     private final CombatBridge combat=new CombatBridge();
     private final FactionBridge factions=new FactionBridge();
@@ -23,6 +32,7 @@ public final class TwilightPlugin extends JavaPlugin {
     boolean inWorld(Location l){return l!=null&&l.getWorld()!=null&&l.getWorld().getName().equals(getConfig().getString("world"));}
     @Override public void onEnable() {
         saveDefaultConfig();
+        discord=new DiscordBridge(this);
         try { loadLayout(); } catch (IllegalArgumentException e) {
             getLogger().severe(e.getMessage()); getServer().getPluginManager().disablePlugin(this); return;
         }
@@ -144,6 +154,7 @@ public final class TwilightPlugin extends JavaPlugin {
                 for(var player:getServer().getOnlinePlayers())if(inWorld(player.getLocation())){
                     if(travel.evacuate(player))moved++;else failed++;
                 }
+                discord.publish("Twilight closed",java.util.Map.of("Evacuated",Integer.toString(moved),"Failed",Integer.toString(failed)));
                 sender.sendMessage("Twilight closed. Evacuated "+moved+"; failed "+failed+".");return true;
             }
             if(action.equals("reload")){try{reloadClosed();sender.sendMessage("Twilight configuration reloaded; zone remains closed.");}catch(RuntimeException ex){sender.sendMessage("Reload rejected: "+ex.getMessage());}return true;}

@@ -49,6 +49,7 @@ final class AdminMenus implements Listener {
             double weight=number(row,"weight",1);
             lore.add(Component.text("Weight: "+weight+" | Chance: "+String.format(Locale.ROOT,"%.3f%%",total>0?100*weight/total:0)));
             lore.add(Component.text("Quantity: "+number(row,"min",1)+"–"+number(row,"max",1)));
+            if(Boolean.TRUE.equals(row.get("rare")))lore.add(Component.text("Rare reward announcement enabled"));
             if(edit)lore.add(Component.text("Click to edit reward"));
             meta.lore(lore);item.setItemMeta(meta);int slot=i%45;
             m.getInventory().setItem(slot,item);if(edit)m.actions().put(slot,"entry:"+i);
@@ -64,6 +65,7 @@ final class AdminMenus implements Listener {
     }
     private static double number(Map<?,?> row,String key,double fallback){Object v=row.get(key);return v instanceof Number n?n.doubleValue():fallback;}
     private ItemStack stack(Map<?,?> row){
+        if(row.containsKey("factory"))return SuiteRewards.create(row);
         if(row.get("item") instanceof ItemStack item)return item.clone();
         Material mat=Material.matchMaterial(String.valueOf(row.get("material")));
         return mat==null||!mat.isItem()||mat.isAir()?null:new ItemStack(mat);
@@ -82,6 +84,7 @@ final class AdminMenus implements Listener {
             button(m,i*9,Material.RED_DYE,"Decrease "+field,List.of("Current: "+number(row,field,1)),"change:"+field+":-1");
             button(m,i*9+2,Material.LIME_DYE,"Increase "+field,List.of("Current: "+number(row,field,1)),"change:"+field+":1");
         }
+        button(m,16,Material.BELL,"Toggle rare announcement",List.of("Current: "+Boolean.TRUE.equals(row.get("rare"))),"rare");
         button(m,7,Material.BARRIER,"Remove reward",List.of("Shift-click to confirm"),"delete");
         button(m,26,Material.ARROW,"Back",List.of(),"back");p.openInventory(m.getInventory());
     }
@@ -151,6 +154,7 @@ final class AdminMenus implements Listener {
                     if(index>=rows.size())return;var row=rows.get(index);
                     if(action.equals("back")){tableMenu(p,m.ring(),m.elite(),index/45,true);return;}
                     if(action.equals("delete")){if(!e.isShiftClick())return;rows.remove(index);plugin.editConfig(key+".entries",rows);tableMenu(p,m.ring(),m.elite(),index/45,true);return;}
+                    if(action.equals("rare")){row.put("rare",!Boolean.TRUE.equals(row.get("rare")));plugin.editConfig(key+".entries",rows);entryMenu(p,m.ring(),m.elite(),index);return;}
                     String field=parts[1];double delta=Integer.parseInt(parts[2])*(e.isShiftClick()?10:1);
                     if(field.equals("weight"))row.put(field,Math.max(.01,Math.min(100000,number(row,field,1)+delta*(e.isRightClick()?.1:1))));
                     else {
