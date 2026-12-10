@@ -1,0 +1,146 @@
+package gg.valkyria.twilight;
+
+import java.util.*;
+import org.bukkit.*;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.entity.*;
+import org.bukkit.event.*;
+import org.bukkit.event.entity.*;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.persistence.PersistentDataType;
+import net.kyori.adventure.text.Component;
+
+final class MobEngine implements Listener {
+    private final TwilightPlugin plugin;
+    private final ConfiguredLoot loot;
+    private final RewardDelivery rewards;
+    private final NamespacedKey marker;
+    private final Random random = new Random();
+    private final Map<UUID,Tracked> active = new HashMap<>();
+    private record Tracked(LivingEntity entity, int ring, String type, boolean elite, MobStats stats, Location origin) {}
+    MobEngine(TwilightPlugin plugin,ConfiguredLoot loot,RewardDelivery rewards) {
+        this.plugin=plugin; this.loot=loot; this.rewards=rewards;
+        marker=new NamespacedKey(plugin,"twilight_mob");
+    }
+    void tick() {
+        World world=Bukkit.getWorld(plugin.getConfig().getString("world","twilight"));
+        if(world==null)return;
+        var players=world.getPlayers().stream().filter(p->!p.isDead()&&p.getGameMode()==GameMode.SURVIVAL&&plugin.ring(p.getLocation())>0).toList();
+        double despawn=plugin.getConfig().getDouble("spawning.despawn-distance",105);
+        for(var it=active.values().iterator();it.hasNext();) {
+            var t=it.next();var e=t.entity();
+            if(!e.isValid()||e.isDead()){it.remove();continue;}
+            if(players.stream().noneMatch(p->p.getLocation().distanceSquared(e.getLocation())<=despawn*despawn)){e.remove();it.remove();continue;}
+            if(plugin.ring(e.getLocation())!=t.ring())e.teleport(t.origin());
+        }
+        if(!plugin.getConfig().getBoolean("development.mob-testing",false))return;
+        int cap=plugin.getConfig().getInt("spawning.global-cap",1000);
+        var shuffled=new ArrayList<>(players);Collections.shuffle(shuffled,random);
+        for(Player player:shuffled) {
+            if(active.size()>=cap)break;
+            int ring=plugin.ring(player.getLocation());
+            var caps=plugin.getConfig().getIntegerList("spawning.local-caps");
+            if(caps.size()!=4)continue;
+            double range=plugin.getConfig().getDouble("spawning.max-distance",35);
+            long local=active.values().stream().filter(t->t.ring()==ring&&t.entity().getLocation().distanceSquared(player.getLocation())<=range*range).count();
+            int count=(int)Math.min(Math.min(cap-active.size(),caps.get(ring-1)-local),plugin.getConfig().getInt("spawning.pack-size",12));
+            Location anchor=surface(player.getLocation(),ring,players);
+            if(anchor==null)continue;
+            for(int i=0;i<count;i++){
+                Location point=anchor.clone().add(random.nextInt(9)-4,0,random.nextInt(9)-4);
+                point=ground(point,ring,players);
+                if(point!=null)spawn(point,ring);
+            }
+        }
+    }
+    private Location surface(Location center,int ring,List<Player> players){
+        double min=plugin.getConfig().getDouble("spawning.min-distance",15),max=plugin.getConfig().getDouble("spawning.max-distance",35);
+        if(min<0||max<min)return null;
+        for(int i=0;i<16;i++){
+            double angle=random.nextDouble()*Math.PI*2,d=min+random.nextDouble()*(max-min);
+            Location point=ground(center.clone().add(Math.cos(angle)*d,0,Math.sin(angle)*d),ring,players);
+            if(point!=null)return point;
+        }
+        return null;
+    }
+    private Location ground(Location point,int ring,List<Player> players){
+        World w=point.getWorld();int x=point.getBlockX(),z=point.getBlockZ();
+        if(!w.isChunkLoaded(x>>4,z>>4))return null;
+        int y=w.getHighestBlockYAt(x,z)+1;
+        Location loc=new Location(w,x+.5,y,z+.5);
+        if(plugin.ring(loc)!=ring||!loc.getBlock().isPassable()||!loc.clone().add(0,1,0).getBlock().isPassable())return null;
+        var floor=loc.clone().subtract(0,1,0).getBlock();
+        if(!floor.getType().isSolid()||floor.isLiquid()||loc.getBlock().isLiquid())return null;
+        double min=plugin.getConfig().getDouble("spawning.min-distance",15);
+        if(players.stream().anyMatch(p->p.getLocation().distanceSquared(loc)<min*min))return null;
+        return loc;
+    }
+    private MobStats.Multipliers multipliers(String path){
+        var c=plugin.getConfig();
+        return new MobStats.Multipliers(c.getDouble(path+".health",1),c.getDouble(path+".damage",1),c.getDouble(path+".speed",1),c.getDouble(path+".xp",1));
+    }
+    private void spawn(Location loc,int ring){
+        var root=plugin.getConfig().getConfigurationSection("mobs");if(root==null)return;
+        var types=root.getKeys(false).stream().filter(k->root.getInt(k+".min-ring")<=ring).toList();
+        if(types.isEmpty())return;
+        String type=types.get(random.nextInt(types.size()));
+        var c=root.getConfigurationSection(type);if(c==null)return;
+        var chances=plugin.getConfig().getDoubleList("spawning.elite-chances");
+        boolean elite=chances.size()==4&&random.nextDouble()<chances.get(ring-1);
+        if(!loot.available(ring,elite))return;
+        var stats=new MobStats(c.getDouble("health"),c.getDouble("damage"),c.getDouble("speed"),c.getInt("xp")).scale(multipliers("rings."+ring),elite?multipliers("elite"):new MobStats.Multipliers(1,1,1,1));
+        EntityType entityType=EntityType.valueOf(c.getString("entity"));
+        Entity spawned=loc.getWorld().spawnEntity(loc,entityType);
+        if(!(spawned instanceof LivingEntity e)||!e.isValid()){spawned.remove();return;}
+        e.getPersistentDataContainer().set(marker,PersistentDataType.BYTE,(byte)1);
+        set(e,Attribute.MAX_HEALTH,stats.health());
+        set(e,Attribute.ATTACK_DAMAGE,stats.damage());
+        set(e,Attribute.MOVEMENT_SPEED,stats.speed());
+        var max=e.getAttribute(Attribute.MAX_HEALTH);
+        if(max!=null)e.setHealth(max.getValue());
+        e.setCanPickupItems(false);e.setPersistent(false);
+        e.setGlowing(elite);e.setCustomNameVisible(true);
+        var t=new Tracked(e,ring,type,elite,stats,loc.clone());
+        active.put(e.getUniqueId(),t);name(t);
+    }
+    private void set(LivingEntity e,Attribute a,double value){var attr=e.getAttribute(a);if(attr!=null)attr.setBaseValue(value);}
+    private void name(Tracked t){
+        String type=t.type();t.entity().customName(Component.text((t.elite()?"✦ ELITE ":"")+"Twilight "+Character.toUpperCase(type.charAt(0))+type.substring(1)+" | "+(int)Math.ceil(t.entity().getHealth())+" HP"));
+    }
+    @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
+    public void damage(EntityDamageEvent e){
+        var t=active.get(e.getEntity().getUniqueId());if(t==null)return;
+        if(e.getCause()==EntityDamageEvent.DamageCause.FIRE_TICK||e.getCause()==EntityDamageEvent.DamageCause.FIRE)e.setCancelled(true);
+        else Bukkit.getScheduler().runTask(plugin,()->{if(t.entity().isValid()&&!t.entity().isDead())name(t);});
+    }
+    @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
+    public void hit(EntityDamageByEntityEvent e){
+        Entity source=e.getDamager();
+        if(source instanceof Projectile p&&p.getShooter() instanceof Entity shooter)source=shooter;
+        var t=active.get(source.getUniqueId());
+        if(t!=null)e.setDamage(t.stats().damage());
+    }
+    @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
+    public void transform(EntityTransformEvent e){if(active.containsKey(e.getEntity().getUniqueId()))e.setCancelled(true);}
+    @EventHandler(priority=EventPriority.HIGHEST)
+    public void death(EntityDeathEvent e){
+        var t=active.remove(e.getEntity().getUniqueId());
+        if(t==null){
+            if(e.getEntity().getPersistentDataContainer().has(marker,PersistentDataType.BYTE)){e.getDrops().clear();e.setDroppedExp(0);}
+            return;
+        }
+        e.getDrops().clear();e.setDroppedExp(0);
+        Player killer=e.getEntity().getKiller();
+        if(killer==null||plugin.ring(killer.getLocation())!=t.ring()||!loot.available(t.ring(),t.elite()))return;
+        // Require a player-attributed final hit, not a delayed environmental death.
+        if(!(e.getEntity().getLastDamageCause() instanceof EntityDamageByEntityEvent hit))return;
+        Entity source=hit.getDamager();
+        if(source instanceof Projectile projectile&&projectile.getShooter() instanceof Entity shooter)source=shooter;
+        if(!source.getUniqueId().equals(killer.getUniqueId()))return;
+        int rolls=t.elite()?plugin.getConfig().getInt("elite.loot-rolls",2):1;
+        for(int i=0;i<rolls;i++)rewards.give(killer,loot.roll(t.ring(),t.elite(),random));
+        killer.giveExp(t.stats().xp());
+    }
+    void clear(){active.values().forEach(t->t.entity().remove());active.clear();}
+    int count(){return active.size();}
+}

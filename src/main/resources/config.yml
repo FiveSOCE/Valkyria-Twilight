@@ -123,3 +123,7 @@ loot:
         - {material: GOLDEN_APPLE, weight: 5, min: 1, max: 1}
         - {material: NETHERITE_SCRAP, weight: 2, min: 1, max: 1}
         - {material: ENCHANTED_GOLDEN_APPLE, weight: 1, min: 1, max: 1}
+
+# Isolated test server only. Public entry remains disabled.
+development:
+  mob-testing: false
