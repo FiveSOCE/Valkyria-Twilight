@@ -9,3 +9,5 @@ Implemented: configuration defaults for geometry, spawn density, eight mob defin
 Outstanding: protection and combat integration, entry/extraction, portal persistence, mob engine, abilities, loot and backpack API, statistics, admin GUIs, season/Discord hooks, live tests. Bosses and Traveler deferred.
 
 Loot contract: one guaranteed reward per normal kill, two elite rolls; killing blow owns reward. Worn Backpack-enchanted chestplate routes backpack first, then inventory, then public ground overflow. Without active enchantment, inventory then public ground overflow. No discarded rewards. Death drops entire inventory and backpack contents. No ownership protection on ground drops.
+
+Baseline world protection listeners added (building, buckets, fishing, flight/gliding, chorus fruit, ender chest, natural spawning, terrain damage, ring targeting and PvP boundaries). Teleports remain blocked while entry is closed. Combat-tag/faction checks, exhaustive command and damage-source protection, death and evacuation remain outstanding. Do not deploy on a live world.

@@ -12,6 +12,7 @@ public final class TwilightPlugin extends JavaPlugin {
         try { loadLayout(); } catch (IllegalArgumentException e) {
             getLogger().severe(e.getMessage()); getServer().getPluginManager().disablePlugin(this); return;
         }
+        getServer().getPluginManager().registerEvents(new ZoneProtection(this), this);
         getLogger().warning("Development foundation only. Entry remains disabled until protection and integrations are implemented.");
     }
     private void loadLayout() {
