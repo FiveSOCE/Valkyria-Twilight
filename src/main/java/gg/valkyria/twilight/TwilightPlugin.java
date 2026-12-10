@@ -53,7 +53,7 @@ public final class TwilightPlugin extends JavaPlugin {
         }
         getLogger().warning("Development foundation only. Entry remains disabled until protection and integrations are implemented.");
     }
-    @Override public void onDisable(){if(mobs!=null)mobs.clear();if(travel!=null)travel.close();if(statistics!=null)statistics.close();}
+    @Override public void onDisable(){if(mobs!=null)mobs.clear();if(travel!=null)travel.close();if(portals!=null)portals.close();if(statistics!=null)statistics.close();}
     void editConfig(String key,Object value){
         Object previous=getConfig().get(key);
         getConfig().set(key,value);
@@ -72,6 +72,38 @@ public final class TwilightPlugin extends JavaPlugin {
             if(c.getDouble("cooldown",15)<=0||c.getInt("min-ring")<1||c.getInt("min-ring")>4)throw new IllegalArgumentException("Invalid cooldown or ring for "+key);
             org.bukkit.entity.EntityType.valueOf(c.getString("entity"));
         }
+    }
+    private boolean emptyAndClosed(){
+        return !getConfig().getBoolean("development.travel-testing",false)&&getServer().getOnlinePlayers().stream().noneMatch(p->inWorld(p.getLocation()));
+    }
+    private void reloadClosed(){
+        if(!emptyAndClosed())throw new IllegalStateException("Close and evacuate Twilight first.");
+        String previous=getConfig().saveToString();
+        String oldWorld=getConfig().getString("world");
+        try{
+            reloadConfig();
+            if(!java.util.Objects.equals(oldWorld,getConfig().getString("world")))throw new IllegalArgumentException("World changes require a restart.");
+            getConfig().set("development.travel-testing",false);
+            getConfig().set("development.mob-testing",false);
+            getConfig().set("enabled",false);
+            validateMobs();
+            var next=new ConfiguredLoot(getConfig().getConfigurationSection("loot"));
+            loadLayout();travel.close();mobs.replaceLoot(next);portals.invalidateLayout();saveConfig();
+        }catch(RuntimeException ex){
+            try{getConfig().loadFromString(previous);loadLayout();}catch(org.bukkit.configuration.InvalidConfigurationException impossible){throw new IllegalStateException(impossible);}
+            throw ex;
+        }
+    }
+    void editRadii(java.util.List<Double> radii){
+        if(!emptyAndClosed())throw new IllegalStateException("Close and evacuate Twilight first.");
+        RingLayout next=new RingLayout(getConfig().getDouble("center.x"),getConfig().getDouble("center.z"),radii);
+        getConfig().set("radii",radii);layout=next;saveConfig();mobs.clear();portals.invalidateLayout();
+    }
+    private void setCenter(org.bukkit.entity.Player actor){
+        Location location=actor.getLocation();
+        if(!inWorld(location)||getConfig().getBoolean("development.travel-testing",false)||getServer().getOnlinePlayers().stream().anyMatch(p->!p.equals(actor)&&inWorld(p.getLocation())))throw new IllegalStateException("Close Twilight and evacuate other players before changing its centre.");
+        var next=new RingLayout(location.getX(),location.getZ(),getConfig().getDoubleList("radii"));
+        getConfig().set("center.x",location.getX());getConfig().set("center.z",location.getZ());layout=next;saveConfig();mobs.clear();portals.invalidateLayout();
     }
     private void loadLayout() {
         layout = new RingLayout(getConfig().getDouble("center.x"),getConfig().getDouble("center.z"),getConfig().getDoubleList("radii"));
@@ -114,6 +146,11 @@ public final class TwilightPlugin extends JavaPlugin {
                 }
                 sender.sendMessage("Twilight closed. Evacuated "+moved+"; failed "+failed+".");return true;
             }
+            if(action.equals("reload")){try{reloadClosed();sender.sendMessage("Twilight configuration reloaded; zone remains closed.");}catch(RuntimeException ex){sender.sendMessage("Reload rejected: "+ex.getMessage());}return true;}
+            if(action.equals("rings")&&sender instanceof org.bukkit.entity.Player p){menus.rings(p);return true;}
+            if(action.equals("enable")){
+                sender.sendMessage("Public opening is blocked until production integration tests pass. Use development configuration on an isolated server.");return true;
+            }
             if(action.equals("killmobs")){mobs.clear();sender.sendMessage("Tracked mobs removed.");return true;}
             if(action.equals("rotateportals")){sender.sendMessage(portals.rotate()?"Portals relocated.":"No complete set of safe loaded locations found.");return true;}
             if(action.equals("portals")){if(sender instanceof org.bukkit.entity.Player p)menus.portals(p);else portals.list(sender);return true;}
@@ -122,6 +159,7 @@ public final class TwilightPlugin extends JavaPlugin {
             if(action.equals("mobs")&&sender instanceof org.bukkit.entity.Player p){menus.mobs(p);return true;}
             if(sender instanceof org.bukkit.entity.Player player){
                 switch(action){
+                    case "setcenter" -> {try{setCenter(player);}catch(RuntimeException ex){sender.sendMessage(ex.getMessage());return true;}}
                     case "setspawn" -> {if(ring(player.getLocation())!=0){sender.sendMessage("Stand in the sanctuary.");return true;}travel.setLocation("entry.location",player.getLocation());}
                     case "setexit" -> {if(inWorld(player.getLocation())){sender.sendMessage("Exit must be outside Twilight.");return true;}travel.setLocation("exit",player.getLocation());}
                     case "addportal" -> {sender.sendMessage(portals.add(player.getLocation())?"Portal added.":"Stand in a combat ring.");return true;}

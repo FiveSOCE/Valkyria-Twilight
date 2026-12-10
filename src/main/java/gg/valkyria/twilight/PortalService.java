@@ -17,6 +17,7 @@ final class PortalService implements Listener {
     private final File file;
     private long nextRotation;
     private boolean warned;
+    private final Map<Location,org.bukkit.entity.TextDisplay> holograms=new HashMap<>();
     PortalService(TwilightPlugin plugin,TravelService travel){
         this.plugin=plugin;this.travel=travel;file=new File(plugin.getDataFolder(),"portals.yml");
         var y=YamlConfiguration.loadConfiguration(file);
@@ -29,6 +30,23 @@ final class PortalService implements Listener {
     private void save(){
         var y=new YamlConfiguration();y.set("active",active);y.set("permanent",permanent);y.set("next-rotation",nextRotation);
         try{y.save(file);}catch(IOException e){plugin.getLogger().severe("Portal save failed: "+e.getMessage());}
+    }
+    void close(){holograms.values().forEach(org.bukkit.entity.Entity::remove);holograms.clear();}
+    void invalidateLayout(){close();active.clear();permanent.removeIf(l->plugin.ring(l)<=0);nextRotation=0;warned=false;save();}
+    private void refreshHolograms(){
+        var locations=new HashSet<>(all());
+        for(var iterator=holograms.entrySet().iterator();iterator.hasNext();){
+            var entry=iterator.next();
+            if(!locations.contains(entry.getKey())||!entry.getValue().isValid()){entry.getValue().remove();iterator.remove();}
+        }
+        for(Location l:locations){
+            if(!l.getWorld().isChunkLoaded(l.getBlockX()>>4,l.getBlockZ()>>4)||holograms.containsKey(l))continue;
+            var display=l.getWorld().spawn(l.clone().add(0,2.3,0),org.bukkit.entity.TextDisplay.class,d->{
+                d.text(Component.text("EXTRACTION PORTAL | Ring "+plugin.ring(l)));
+                d.setBillboard(org.bukkit.entity.Display.Billboard.CENTER);d.setPersistent(false);d.setSeeThrough(false);
+            });
+            holograms.put(l,display);
+        }
     }
     private List<Location> all(){var result=new ArrayList<>(active);result.addAll(permanent);return result;}
     void list(org.bukkit.command.CommandSender s){
@@ -71,7 +89,8 @@ final class PortalService implements Listener {
         for(Player p:w.getPlayers()){p.sendMessage("Twilight extraction portals have relocated.");list(p);}return true;
     }
     void tick(){
-        if(!plugin.getConfig().getBoolean("development.travel-testing",false))return;
+        if(!plugin.getConfig().getBoolean("development.travel-testing",false)){close();return;}
+        refreshHolograms();
         long now=System.currentTimeMillis();
         if(now>=nextRotation){if(!rotate())nextRotation=now+10000;}
         else if(!warned&&nextRotation-now<=plugin.getConfig().getLong("portals.warning-seconds",60)*1000){

@@ -76,6 +76,15 @@ final class TravelService implements Listener {
     }
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
     public void damage(EntityDamageEvent e){if(e.getEntity() instanceof Player p&&e.getFinalDamage()>0)cancel(p);}
+    @EventHandler(priority=EventPriority.MONITOR)
+    public void join(PlayerJoinEvent e){
+        Player p=e.getPlayer();
+        Bukkit.getScheduler().runTask(plugin,()->{
+            if(!p.isOnline()||!plugin.inWorld(p.getLocation()))return;
+            if(plugin.getConfig().getBoolean("development.travel-testing",false)&&p.hasPermission("valkyriatwilight.bypass"))return;
+            if(!evacuate(p)){p.sendMessage("Twilight is closed; exit unavailable. Contact staff.");plugin.getLogger().warning("Offline evacuation failed for "+p.getUniqueId());}
+        });
+    }
     @EventHandler public void quit(PlayerQuitEvent e){cancel(e.getPlayer());}
     void close(){pending.values().forEach(BukkitTask::cancel);pending.clear();}
 }

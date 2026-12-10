@@ -104,6 +104,12 @@ final class AdminMenus implements Listener {
         }
         button(m,45,Material.ARROW,"Back",List.of(),"back");button(m,46,Material.PAPER,"Previous",List.of(),"prev");button(m,52,Material.PAPER,"Next",List.of(),"next");p.openInventory(m.getInventory());
     }
+    void rings(Player p){
+        Menu m=menu("rings",0,false,0,"",true,27,"Twilight | Ring boundaries");
+        var radii=plugin.getConfig().getDoubleList("radii");
+        for(int i=0;i<radii.size();i++)button(m,i,Material.COMPASS,i==0?"Sanctuary":"Ring "+i,List.of("Outer radius: "+radii.get(i),"Left +10 / Right -10","Shift: 100 blocks","Close and evacuate before editing"),"radius:"+i);
+        p.openInventory(m.getInventory());
+    }
     void portals(Player p){
         Menu m=menu("portals",0,false,0,"",true,27,"Twilight | Portals");
         button(m,10,Material.ENDER_EYE,"List coordinates",List.of(),"list");
@@ -171,6 +177,11 @@ final class AdminMenus implements Listener {
                         if(n instanceof Integer||n instanceof Long)plugin.editConfig(key,(int)Math.round(v));else plugin.editConfig(key,v);
                     }
                     mobMenu(p,m.mob(),m.page());
+                }
+                case "rings" -> {
+                    int index=Integer.parseInt(parts[1]);var radii=new ArrayList<>(plugin.getConfig().getDoubleList("radii"));
+                    radii.set(index,radii.get(index)+(e.isRightClick()?-1:1)*(e.isShiftClick()?100:10));
+                    plugin.editRadii(radii);rings(p);
                 }
                 case "portals" -> {
                     switch(action){
