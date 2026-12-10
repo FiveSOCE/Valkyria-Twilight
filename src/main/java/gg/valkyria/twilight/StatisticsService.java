@@ -49,5 +49,7 @@ final class StatisticsService {
         if(!plugin.isEnabled())return;
         Bukkit.getScheduler().runTask(plugin,()->{if(!(sender instanceof Player p)||p.isOnline())action.run();});
     }
+    boolean ready(){return store.ready();}
+    void resetSeason(String id)throws Exception{store.resetSeason(id).get(30,java.util.concurrent.TimeUnit.SECONDS);seen.clear();}
     void close(){store.close();}
 }

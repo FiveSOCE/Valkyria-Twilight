@@ -24,6 +24,7 @@ final class StatisticsStore implements AutoCloseable {
                     s.execute("PRAGMA busy_timeout=5000");
                     s.execute("CREATE TABLE IF NOT EXISTS stats (scope TEXT NOT NULL, player TEXT NOT NULL, name TEXT NOT NULL, metric TEXT NOT NULL, value INTEGER NOT NULL, PRIMARY KEY(scope,player,metric))");
                     s.execute("CREATE INDEX IF NOT EXISTS stats_top ON stats(scope,metric,value DESC)");
+                    s.execute("CREATE TABLE IF NOT EXISTS season_resets (season_id TEXT PRIMARY KEY)");
                 }
                 ready=true;return null;
             }).get(15,TimeUnit.SECONDS);
@@ -62,8 +63,17 @@ final class StatisticsStore implements AutoCloseable {
             }return List.copyOf(rows);
         });
     }
-    CompletableFuture<Void> resetSeason(){
-        return submit(()->{try(PreparedStatement s=db.prepareStatement("DELETE FROM stats WHERE scope='season'")){s.executeUpdate();}return null;});
+    CompletableFuture<Void> resetSeason(String id){
+        if(id==null||id.isBlank())throw new IllegalArgumentException("Missing season ID");
+        return submit(()->{
+            db.setAutoCommit(false);
+            try(PreparedStatement marker=db.prepareStatement("INSERT OR IGNORE INTO season_resets(season_id) VALUES(?)")){
+                marker.setString(1,id);
+                if(marker.executeUpdate()==1)try(PreparedStatement s=db.prepareStatement("DELETE FROM stats WHERE scope='season'")){s.executeUpdate();}
+                db.commit();
+            }catch(SQLException e){db.rollback();throw e;}finally{db.setAutoCommit(true);}
+            return null;
+        });
     }
     private Row row(ResultSet r)throws SQLException{return new Row(UUID.fromString(r.getString(1)),r.getString(2),r.getString(3),r.getLong(4));}
     private <T> CompletableFuture<T> submit(Callable<T> task){

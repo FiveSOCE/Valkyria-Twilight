@@ -17,6 +17,7 @@ final class PortalService implements Listener {
     private final File file;
     private long nextRotation;
     private boolean warned;
+    private String lastReset="";
     private final Map<Location,org.bukkit.entity.TextDisplay> holograms=new HashMap<>();
     PortalService(TwilightPlugin plugin,TravelService travel){
         this.plugin=plugin;this.travel=travel;file=new File(plugin.getDataFolder(),"portals.yml");
@@ -25,11 +26,21 @@ final class PortalService implements Listener {
             var list=y.getList(key,List.of());
             for(Object o:list)if(o instanceof Location l&&plugin.ring(l)>0)(key.equals("active")?active:permanent).add(l);
         }
-        nextRotation=y.getLong("next-rotation",0);
+        nextRotation=y.getLong("next-rotation",0);lastReset=y.getString("last-reset","");
     }
     private void save(){
-        var y=new YamlConfiguration();y.set("active",active);y.set("permanent",permanent);y.set("next-rotation",nextRotation);
-        try{y.save(file);}catch(IOException e){plugin.getLogger().severe("Portal save failed: "+e.getMessage());}
+        var y=new YamlConfiguration();y.set("active",active);y.set("permanent",permanent);y.set("next-rotation",nextRotation);y.set("last-reset",lastReset);
+        try{saveAtomic(y);}catch(IOException e){plugin.getLogger().severe("Portal save failed: "+e.getMessage());}
+    }
+    private void saveAtomic(YamlConfiguration y)throws IOException{
+        var target=file.toPath();var tmp=java.nio.file.Files.createTempFile(target.getParent(),"portals-",".tmp");
+        try{y.save(tmp.toFile());java.nio.file.Files.move(tmp,target,java.nio.file.StandardCopyOption.REPLACE_EXISTING,java.nio.file.StandardCopyOption.ATOMIC_MOVE);}
+        finally{try{java.nio.file.Files.deleteIfExists(tmp);}catch(IOException ignored){}}
+    }
+    void resetSeason(String id)throws IOException{
+        if(id.equals(lastReset))return;
+        var y=new YamlConfiguration();y.set("active",List.of());y.set("permanent",permanent);y.set("next-rotation",0L);y.set("last-reset",id);
+        saveAtomic(y);close();active.clear();nextRotation=0;warned=false;lastReset=id;
     }
     void close(){holograms.values().forEach(org.bukkit.entity.Entity::remove);holograms.clear();}
     void invalidateLayout(){close();active.clear();permanent.removeIf(l->plugin.ring(l)<=0);nextRotation=0;warned=false;save();}

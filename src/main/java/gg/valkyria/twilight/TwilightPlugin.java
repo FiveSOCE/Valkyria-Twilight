@@ -61,7 +61,31 @@ public final class TwilightPlugin extends JavaPlugin {
             getLogger().severe("Invalid mob/loot configuration: "+e.getMessage());
             getServer().getPluginManager().disablePlugin(this);return;
         }
+        registerSeasonEvents();
         getLogger().warning("Development foundation only. Entry remains disabled until protection and integrations are implemented.");
+    }
+    public void validateSeasonReset(String target,String id){
+        if(!"TWILIGHT".equals(target)||id==null||id.isBlank())throw new IllegalArgumentException("Invalid Twilight reset request");
+        if(statistics==null||!statistics.ready())throw new IllegalStateException("Twilight statistics unavailable");
+        if(getConfig().getBoolean("enabled")||getConfig().getBoolean("development.travel-testing")||getConfig().getBoolean("development.mob-testing"))throw new IllegalStateException("Close Twilight using /vtz disable before reset");
+        if(getServer().getOnlinePlayers().stream().anyMatch(p->inWorld(p.getLocation())))throw new IllegalStateException("Evacuate Twilight players before reset");
+    }
+    public void resetSeasonData(String target,String id)throws Exception{
+        validateSeasonReset(target,id);
+        travel.close();mobs.clear();statistics.resetSeason(id);portals.resetSeason(id);
+        getLogger().info("Twilight seasonal reset completed: "+id);
+    }
+    @SuppressWarnings("unchecked")
+    private void registerSeasonEvents(){
+        var seasons=getServer().getPluginManager().getPlugin("ValkyriaSeasons");if(seasons==null||!seasons.isEnabled())return;
+        try{
+            Class<?> event=Class.forName("com.mira.seasons.api.event.MiraSeasonEndedEvent",false,seasons.getClass().getClassLoader());
+            if(!org.bukkit.event.Event.class.isAssignableFrom(event))return;
+            org.bukkit.event.Listener listener=new org.bukkit.event.Listener(){};
+            getServer().getPluginManager().registerEvent((Class<? extends org.bukkit.event.Event>)event,listener,org.bukkit.event.EventPriority.NORMAL,(l,e)->{
+                onCommand(getServer().getConsoleSender(),getCommand("vtz"),"vtz",new String[]{"disable"});
+            },this);
+        }catch(ReflectiveOperationException|RuntimeException e){getLogger().warning("Season end hook unavailable: "+e.getMessage());}
     }
     @Override public void onDisable(){if(mobs!=null)mobs.clear();if(travel!=null)travel.close();if(portals!=null)portals.close();if(statistics!=null)statistics.close();}
     void editConfig(String key,Object value){
