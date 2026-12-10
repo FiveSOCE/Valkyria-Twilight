@@ -1,0 +1,95 @@
+package gg.valkyria.twilight;
+import java.io.File;
+import java.io.IOException;
+import java.util.*;
+import org.bukkit.*;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
+import org.bukkit.event.*;
+import org.bukkit.event.player.PlayerMoveEvent;
+import net.kyori.adventure.text.Component;
+
+final class PortalService implements Listener {
+    private final TwilightPlugin plugin;
+    private final TravelService travel;
+    private final Random random=new Random();
+    private final List<Location> active=new ArrayList<>(), permanent=new ArrayList<>();
+    private final File file;
+    private long nextRotation;
+    private boolean warned;
+    PortalService(TwilightPlugin plugin,TravelService travel){
+        this.plugin=plugin;this.travel=travel;file=new File(plugin.getDataFolder(),"portals.yml");
+        var y=YamlConfiguration.loadConfiguration(file);
+        for(String key:List.of("active","permanent")){
+            var list=y.getList(key,List.of());
+            for(Object o:list)if(o instanceof Location l&&plugin.ring(l)>0)(key.equals("active")?active:permanent).add(l);
+        }
+        nextRotation=y.getLong("next-rotation",0);
+    }
+    private void save(){
+        var y=new YamlConfiguration();y.set("active",active);y.set("permanent",permanent);y.set("next-rotation",nextRotation);
+        try{y.save(file);}catch(IOException e){plugin.getLogger().severe("Portal save failed: "+e.getMessage());}
+    }
+    private List<Location> all(){var result=new ArrayList<>(active);result.addAll(permanent);return result;}
+    void list(org.bukkit.command.CommandSender s){
+        if(all().isEmpty())s.sendMessage("No active extraction portals.");
+        for(Location l:all())s.sendMessage("Ring "+plugin.ring(l)+": "+l.getBlockX()+", "+l.getBlockY()+", "+l.getBlockZ());
+    }
+    boolean add(Location l){if(plugin.ring(l)<=0)return false;permanent.add(l.clone());save();return true;}
+    boolean remove(Location l){boolean result=permanent.removeIf(p->p.getWorld().equals(l.getWorld())&&p.distanceSquared(l)<25);if(result)save();return result;}
+    private Location candidate(World w,int ring){
+        var radii=plugin.getConfig().getDoubleList("radii");
+        double buffer=plugin.getConfig().getDouble("portals.minimum-boundary-distance",10);
+        double lo=radii.get(ring-1)+buffer,hi=radii.get(ring)-buffer;
+        if(hi<=lo)return null;
+        double cx=plugin.getConfig().getDouble("center.x"),cz=plugin.getConfig().getDouble("center.z");
+        for(int i=0;i<256;i++){
+            double a=random.nextDouble()*Math.PI*2,r=Math.sqrt(lo*lo+random.nextDouble()*(hi*hi-lo*lo));
+            int x=(int)Math.floor(cx+Math.cos(a)*r),z=(int)Math.floor(cz+Math.sin(a)*r);
+            if(!w.isChunkLoaded(x>>4,z>>4))continue;
+            int y=w.getHighestBlockYAt(x,z)+1;
+            Location l=new Location(w,x+.5,y,z+.5);
+            if(plugin.ring(l)!=ring||l.getBlock().isLiquid()||!l.getBlock().isPassable()||!l.clone().add(0,1,0).getBlock().isPassable())continue;
+            var floor=l.clone().subtract(0,1,0).getBlock();
+            if(!floor.getType().isSolid()||floor.isLiquid())continue;
+            double min=plugin.getConfig().getDouble("portals.minimum-player-distance",15);
+            if(w.getPlayers().stream().anyMatch(p->p.getLocation().distanceSquared(l)<min*min))continue;
+            if(all().stream().anyMatch(p->p.getWorld().equals(w)&&p.distanceSquared(l)<100))continue;
+            return l;
+        }
+        return null;
+    }
+    boolean rotate(){
+        World w=Bukkit.getWorld(plugin.getConfig().getString("world","twilight"));if(w==null)return false;
+        var replacement=new ArrayList<Location>();
+        for(int ring=1;ring<=4;ring++)for(int i=0;i<plugin.getConfig().getInt("portals.per-ring",2);i++){
+            Location l=candidate(w,ring);
+            if(l==null||replacement.stream().anyMatch(p->p.distanceSquared(l)<100))return false;
+            replacement.add(l);
+        }
+        active.clear();active.addAll(replacement);nextRotation=System.currentTimeMillis()+Math.max(1,plugin.getConfig().getLong("portals.rotation-seconds",1800))*1000;warned=false;save();
+        for(Player p:w.getPlayers()){p.sendMessage("Twilight extraction portals have relocated.");list(p);}return true;
+    }
+    void tick(){
+        if(!plugin.getConfig().getBoolean("development.travel-testing",false))return;
+        long now=System.currentTimeMillis();
+        if(now>=nextRotation){if(!rotate())nextRotation=now+10000;}
+        else if(!warned&&nextRotation-now<=plugin.getConfig().getLong("portals.warning-seconds",60)*1000){
+            warned=true;World w=Bukkit.getWorld(plugin.getConfig().getString("world","twilight"));if(w!=null)for(Player p:w.getPlayers())p.sendMessage("Twilight portals will relocate in 60 seconds.");
+        }
+        for(Location l:all()){
+            if(!l.getWorld().isChunkLoaded(l.getBlockX()>>4,l.getBlockZ()>>4))continue;
+            l.getWorld().spawnParticle(Particle.PORTAL,l.clone().add(0,1,0),30,.6,1,.6,.05);
+        }
+    }
+    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
+    public void move(PlayerMoveEvent e){
+        if(e instanceof org.bukkit.event.player.PlayerTeleportEvent||e.getTo()==null||!plugin.getConfig().getBoolean("development.travel-testing",false)||plugin.ring(e.getTo())<=0)return;
+        for(Location l:all())if(l.getWorld().equals(e.getTo().getWorld())&&l.distanceSquared(e.getTo())<=2.25){
+            Player p=e.getPlayer();Bukkit.getScheduler().runTask(plugin,()->{
+                if(p.isOnline()&&p.getWorld().equals(l.getWorld())&&p.getLocation().distanceSquared(l)<=2.25&&all().contains(l)&&travel.extract(p,true))p.playSound(p.getLocation(),Sound.ENTITY_ENDERMAN_TELEPORT,1,1);
+            });break;
+        }
+    }
+    int count(){return active.size()+permanent.size();}
+}

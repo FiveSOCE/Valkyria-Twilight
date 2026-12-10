@@ -127,3 +127,4 @@ loot:
 # Isolated test server only. Public entry remains disabled.
 development:
   mob-testing: false
+  travel-testing: false
