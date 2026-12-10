@@ -19,7 +19,12 @@ final class ConfiguredLoot {
             for(Map<?,?> row:table.getMapList("entries")) {
                 Object item=row.get("item");
                 ItemStack stack;
-                if(row.containsKey("factory"))stack=SuiteRewards.preview(row);
+                if(row.containsKey("factory")){
+                    String factory=String.valueOf(row.get("factory"));
+                    if(factory.equals("booster")&&ring<3)throw new IllegalArgumentException("Booster rewards require ring 3 or 4");
+                    if((factory.equals("custom-item")||factory.equals("crate-key"))&&ring<2)throw new IllegalArgumentException("Custom equipment and keys require ring 2 or higher");
+                    stack=SuiteRewards.preview(row);
+                }
                 else if(item instanceof ItemStack s)stack=s.clone();
                 else {
                     Material material=Material.matchMaterial(String.valueOf(row.get("material")));

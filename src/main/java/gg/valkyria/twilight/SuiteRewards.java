@@ -26,6 +26,10 @@ final class SuiteRewards {
         if(!(raw instanceof Number n)||!Double.isFinite(n.doubleValue())||n.doubleValue()!=Math.rint(n.doubleValue())||n.doubleValue()<1||n.doubleValue()>max)throw new IllegalArgumentException("Invalid "+field);
         return n.longValue();
     }
+    private static double boosterMultiplier(Map<?,?> row){
+        if(!(row.get("multiplier") instanceof Number n)||!Double.isFinite(n.doubleValue())||n.doubleValue()<=1)throw new IllegalArgumentException("Invalid booster multiplier");
+        return n.doubleValue();
+    }
     static ItemStack preview(Map<?,?> row){
         String kind=String.valueOf(row.get("factory"));String id=String.valueOf(row.get("id"));
         try{
@@ -41,6 +45,11 @@ final class SuiteRewards {
                 case "rune" -> {
                     int level=(int)positiveLong(row,"level",100);
                     if(!Boolean.TRUE.equals(invoke(owner("ValkyriaEnchantments"),"validTwilightRune",new Class<?>[]{String.class,int.class},id,level)))throw new IllegalArgumentException("Unavailable rune "+id);
+                    material=org.bukkit.Material.PAPER;
+                }
+                case "booster" -> {
+                    double multiplier=boosterMultiplier(row);long seconds=positiveLong(row,"seconds",604800);
+                    if(!Boolean.TRUE.equals(invoke(owner("ValkyriaBoosters"),"validTwilightBooster",new Class<?>[]{String.class,double.class,long.class},id,multiplier,seconds)))throw new IllegalArgumentException("Invalid booster reward");
                     material=org.bukkit.Material.PAPER;
                 }
                 case "money-note" -> {positiveLong(row,"value",1_000_000_000_000L);owner("ValkyriaWithdraw").getClass().getMethod("createTwilightMoneyReward",double.class);material=org.bukkit.Material.PAPER;}
@@ -79,6 +88,7 @@ final class SuiteRewards {
             switch(kind){
                 case "custom-item" -> result=invoke(itemsApi(),"issueTwilightReward",new Class<?>[]{org.bukkit.entity.Player.class,String.class},player,id);
                 case "rune" -> result=invoke(owner("ValkyriaEnchantments"),"createTwilightRune",new Class<?>[]{String.class,int.class},id,(int)positiveLong(row,"level",100));
+                case "booster" -> result=invoke(owner("ValkyriaBoosters"),"createTwilightBooster",new Class<?>[]{String.class,double.class,long.class},id,boosterMultiplier(row),positiveLong(row,"seconds",604800));
                 case "money-note" -> result=invoke(owner("ValkyriaWithdraw"),"createTwilightMoneyReward",new Class<?>[]{double.class},(double)positiveLong(row,"value",1_000_000_000_000L));
                 case "xp-voucher" -> result=invoke(owner("ValkyriaWithdraw"),"createTwilightXpReward",new Class<?>[]{long.class},positiveLong(row,"value",10000));
                 case "spawner" -> {
