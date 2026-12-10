@@ -66,7 +66,7 @@ final class PortalService implements Listener {
     }
     private List<Location> all(){var result=new ArrayList<>(active);result.addAll(permanent);return result;}
     void list(org.bukkit.command.CommandSender s){
-        if(all().isEmpty())s.sendMessage("No active extraction portals.");
+        if(all().isEmpty())s.sendMessage(plugin.message("portal-service-1","No active extraction portals."));
         for(Location l:all())s.sendMessage("Ring "+plugin.ring(l)+": "+l.getBlockX()+", "+l.getBlockY()+", "+l.getBlockZ());
     }
     boolean add(Location l){if(plugin.ring(l)<=0)return false;permanent.add(l.clone());save();return true;}
@@ -119,7 +119,7 @@ final class PortalService implements Listener {
         var y=new YamlConfiguration();y.set("active",replacement);y.set("permanent",permanent);y.set("next-rotation",next);y.set("last-reset",lastReset);
         try{saveAtomic(y);}catch(IOException ex){plugin.getLogger().severe("Portal rotation persistence failed: "+ex.getMessage());return false;}
         active.clear();active.addAll(replacement);nextRotation=next;warned=false;
-        for(Player p:w.getPlayers()){p.sendMessage("Twilight extraction portals have relocated.");list(p);}return true;
+        for(Player p:w.getPlayers()){p.sendMessage(plugin.message("portal-service-2","Twilight extraction portals have relocated."));list(p);}return true;
     }
     void tick(){
         if(!plugin.travelOpen()){close();return;}
@@ -127,7 +127,7 @@ final class PortalService implements Listener {
         long now=System.currentTimeMillis();
         if(now>=nextRotation){if(!rotate())nextRotation=now+10000;}
         else if(!warned&&nextRotation-now<=plugin.getConfig().getLong("portals.warning-seconds",60)*1000){
-            warned=true;World w=Bukkit.getWorld(plugin.getConfig().getString("world","twilight"));if(w!=null)for(Player p:w.getPlayers())p.sendMessage("Twilight portals will relocate in 60 seconds.");
+            warned=true;World w=Bukkit.getWorld(plugin.getConfig().getString("world","twilight"));if(w!=null)for(Player p:w.getPlayers())p.sendMessage(plugin.message("portal-service-3","Twilight portals will relocate in 60 seconds."));
         }
         for(Location l:all()){
             if(!l.getWorld().isChunkLoaded(l.getBlockX()>>4,l.getBlockZ()>>4))continue;

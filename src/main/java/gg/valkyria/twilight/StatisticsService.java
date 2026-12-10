@@ -30,7 +30,7 @@ final class StatisticsService {
     }
     void stats(Player p,String scope){
         store.player(p.getUniqueId(),scope).whenComplete((rows,error)->deliver(p,()->{
-            if(error!=null){p.sendMessage("Statistics unavailable.");return;}
+            if(error!=null){p.sendMessage(plugin.message("statistics-service-1","Statistics unavailable."));return;}
             p.sendMessage("Twilight statistics | "+scope);
             var values=new HashMap<String,Long>();for(var row:rows)values.put(row.metric(),row.value());
             METRICS.stream().sorted().forEach(key->p.sendMessage(key.replace('_',' ')+": "+values.getOrDefault(key,0L)));
@@ -39,10 +39,10 @@ final class StatisticsService {
     void top(CommandSender sender,String scope,String metric){
         if(!METRICS.contains(metric)){sender.sendMessage("Metrics: "+String.join(", ",new TreeSet<>(METRICS)));return;}
         store.top(scope,metric,10).whenComplete((rows,error)->deliver(sender,()->{
-            if(error!=null){sender.sendMessage("Leaderboard unavailable.");return;}
+            if(error!=null){sender.sendMessage(plugin.message("statistics-service-2","Leaderboard unavailable."));return;}
             sender.sendMessage("Twilight top | "+scope+" | "+metric);
             int rank=1;for(var row:rows)sender.sendMessage(rank+++". "+row.name()+": "+row.value());
-            if(rows.isEmpty())sender.sendMessage("No records yet.");
+            if(rows.isEmpty())sender.sendMessage(plugin.message("statistics-service-3","No records yet."));
         }));
     }
     private void deliver(CommandSender sender,Runnable action){

@@ -40,10 +40,10 @@ final class TravelService implements Listener {
     }
     boolean entry(Player p){
         UUID id=p.getUniqueId();
-        if(!plugin.canEnter(p)){p.sendMessage("Twilight Zone is closed for development.");return false;}
-        if(plugin.inWorld(p.getLocation())||combat.tagged(id)||pending.containsKey(id)||System.currentTimeMillis()<cooldown.getOrDefault(id,0L)){p.sendMessage("Entry unavailable: combat, cooldown or pending entry.");return false;}
+        if(!plugin.canEnter(p)){p.sendMessage(plugin.message("travel-service-1","Twilight Zone is closed for development."));return false;}
+        if(plugin.inWorld(p.getLocation())||combat.tagged(id)||pending.containsKey(id)||System.currentTimeMillis()<cooldown.getOrDefault(id,0L)){p.sendMessage(plugin.message("travel-service-2","Entry unavailable: combat, cooldown or pending entry."));return false;}
         Location spawn=location("entry.location");
-        if(spawn==null||plugin.ring(spawn)!=0){p.sendMessage("Twilight sanctuary is not configured.");return false;}
+        if(spawn==null||plugin.ring(spawn)!=0){p.sendMessage(plugin.message("travel-service-3","Twilight sanctuary is not configured."));return false;}
         int seconds=Math.max(0,plugin.getConfig().getInt("entry.warmup-seconds",5));
         p.sendMessage("Entering Twilight in "+seconds+" seconds. Do not move.");
         pending.put(id,Bukkit.getScheduler().runTaskLater(plugin,()->{
@@ -55,8 +55,8 @@ final class TravelService implements Listener {
     boolean extract(Player p,boolean portal){
         if(plugin.ring(p.getLocation())<0||(!portal&&(plugin.ring(p.getLocation())!=0||combat.tagged(p.getUniqueId()))))return false;
         Location exit=location("exit");
-        if(exit==null||plugin.inWorld(exit)){p.sendMessage("Extraction destination is not configured.");return false;}
-        if(!combat.ready()){p.sendMessage("Extraction unavailable: CombatTag service missing.");return false;}
+        if(exit==null||plugin.inWorld(exit)){p.sendMessage(plugin.message("travel-service-4","Extraction destination is not configured."));return false;}
+        if(!combat.ready()){p.sendMessage(plugin.message("travel-service-5","Extraction unavailable: CombatTag service missing."));return false;}
         if(!transfer(p,exit))return false;
         if(!combat.clear(p.getUniqueId()))plugin.getLogger().warning("Could not clear combat tag after extraction for "+p.getUniqueId());
         plugin.statistics().record(p,Map.of("extractions",1L));
@@ -68,7 +68,7 @@ final class TravelService implements Listener {
         if(!transfer(p,exit))return false;
         combat.clear(p.getUniqueId());return true;
     }
-    void cancel(Player p){var t=pending.remove(p.getUniqueId());if(t!=null){t.cancel();p.sendMessage("Twilight entry cancelled.");}}
+    void cancel(Player p){var t=pending.remove(p.getUniqueId());if(t!=null){t.cancel();p.sendMessage(plugin.message("travel-service-6","Twilight entry cancelled."));}}
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
     public void move(PlayerMoveEvent e){
         if(e.getTo()==null)return;
@@ -82,7 +82,7 @@ final class TravelService implements Listener {
         Bukkit.getScheduler().runTask(plugin,()->{
             if(!p.isOnline()||!plugin.inWorld(p.getLocation()))return;
             if(plugin.canEnter(p))return;
-            if(!evacuate(p)){p.sendMessage("Twilight is closed; exit unavailable. Contact staff.");plugin.getLogger().warning("Offline evacuation failed for "+p.getUniqueId());}
+            if(!evacuate(p)){p.sendMessage(plugin.message("travel-service-7","Twilight is closed; exit unavailable. Contact staff."));plugin.getLogger().warning("Offline evacuation failed for "+p.getUniqueId());}
         });
     }
     @EventHandler public void quit(PlayerQuitEvent e){cancel(e.getPlayer());}

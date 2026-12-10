@@ -14,6 +14,9 @@ public final class TwilightPlugin extends JavaPlugin {
     private DiscordBridge discord;
     private CoreBridge core;
     CoreBridge core(){return core;}
+    String message(String key,String fallback){
+        return org.bukkit.ChatColor.translateAlternateColorCodes('&',getConfig().getString("messages."+key,fallback));
+    }
     boolean accessOpen(){return getConfig().getBoolean("enabled",false)&&getConfig().getBoolean("production.live-tests-approved",false)&&core.ready()&&combat.ready()&&factions.ready()&&backpacks.ready()&&statistics.ready();}
     boolean travelOpen(){return accessOpen()||getConfig().getBoolean("development.travel-testing",false);}
     boolean mobOpen(){return accessOpen()||getConfig().getBoolean("development.mob-testing",false);}
@@ -188,19 +191,19 @@ public final class TwilightPlugin extends JavaPlugin {
                 statistics.stats(player,args.length>1&&args[1].equalsIgnoreCase("lifetime")?"lifetime":"season");return true;
             }
             if(args.length==1&&args[0].equalsIgnoreCase("info")){
-                sender.sendMessage("Twilight: sanctuary + four combat rings. Rings 1–2 PvE, 3–4 PvPvE.");
+                sender.sendMessage(message("twilight-plugin-1","Twilight: sanctuary + four combat rings. Rings 1–2 PvE, 3–4 PvPvE."));
                 sender.sendMessage("Radii: "+getConfig().getDoubleList("radii")+" | Portals: "+portals.count()+" | Development access only.");return true;
             }
             if(args.length==1&&args[0].equalsIgnoreCase("loot")&&sender instanceof org.bukkit.entity.Player p){menus.loot(p,false);return true;}
             if(args.length==1&&args[0].equalsIgnoreCase("portals")){portals.list(sender);return true;}
             if(sender instanceof org.bukkit.entity.Player player){
                 if(args.length==0){travel.entry(player);return true;}
-                if(args.length==1&&args[0].equalsIgnoreCase("leave")){if(!travel.extract(player,false))sender.sendMessage("Return to the sanctuary or use a portal.");return true;}
+                if(args.length==1&&args[0].equalsIgnoreCase("leave")){if(!travel.extract(player,false))sender.sendMessage(message("twilight-plugin-2","Return to the sanctuary or use a portal."));return true;}
             }
         }
         if(command.getName().equals("vtz")){
             String action=args.length==0?"":args[0].toLowerCase(java.util.Locale.ROOT);
-            if(!action.isEmpty()&&!sender.hasPermission("valkyriatwilight.admin."+action)){sender.sendMessage("You do not have permission.");return true;}
+            if(!action.isEmpty()&&!sender.hasPermission("valkyriatwilight.admin."+action)){sender.sendMessage(message("twilight-plugin-3","You do not have permission."));return true;}
             if(action.equals("evacuate")||action.equals("disable")){
                 getConfig().set("development.travel-testing",false);getConfig().set("development.mob-testing",false);getConfig().set("enabled",false);saveConfig();
                 travel.close();mobs.clear();
@@ -221,20 +224,20 @@ public final class TwilightPlugin extends JavaPlugin {
                 try{selectWorld(world);core.audit("WORLD_SELECTED",sender,world.getName(),"Twilight world selected",java.util.Map.of());sender.sendMessage("Twilight world: "+world.getName()+". Set centre, sanctuary and exit before opening.");}
                 catch(java.io.IOException|RuntimeException ex){sender.sendMessage("World selection rejected: "+ex.getMessage());}return true;
             }
-            if(action.equals("reload")){try{reloadClosed();sender.sendMessage("Twilight configuration reloaded; zone remains closed.");}catch(RuntimeException ex){sender.sendMessage("Reload rejected: "+ex.getMessage());}return true;}
+            if(action.equals("reload")){try{reloadClosed();sender.sendMessage(message("twilight-plugin-4","Twilight configuration reloaded; zone remains closed."));}catch(RuntimeException ex){sender.sendMessage("Reload rejected: "+ex.getMessage());}return true;}
             if(action.equals("rings")&&sender instanceof org.bukkit.entity.Player p){menus.rings(p);return true;}
             if(action.equals("enable")){
-                if(!(sender instanceof org.bukkit.command.ConsoleCommandSender)){sender.sendMessage("Console only.");return true;}
-                if(!getConfig().getBoolean("production.live-tests-approved",false)){sender.sendMessage("Production tests must be approved in configuration first.");return true;}
+                if(!(sender instanceof org.bukkit.command.ConsoleCommandSender)){sender.sendMessage(message("twilight-plugin-5","Console only."));return true;}
+                if(!getConfig().getBoolean("production.live-tests-approved",false)){sender.sendMessage(message("twilight-plugin-6","Production tests must be approved in configuration first."));return true;}
                 var spawn=travel.location("entry.location");var exit=travel.location("exit");
-                if(!core.ready()||!combat.ready()||!factions.ready()||!backpacks.ready()||!statistics.ready()||spawn==null||ring(spawn)!=0||exit==null||inWorld(exit)){sender.sendMessage("Opening blocked: required services or entry/exit configuration unavailable.");return true;}
-                if(!portals.rotate()){sender.sendMessage("Opening blocked: could not establish all extraction portals.");return true;}
+                if(!core.ready()||!combat.ready()||!factions.ready()||!backpacks.ready()||!statistics.ready()||spawn==null||ring(spawn)!=0||exit==null||inWorld(exit)){sender.sendMessage(message("twilight-plugin-7","Opening blocked: required services or entry/exit configuration unavailable."));return true;}
+                if(!portals.rotate()){sender.sendMessage(message("twilight-plugin-8","Opening blocked: could not establish all extraction portals."));return true;}
                 getConfig().set("development.travel-testing",false);getConfig().set("development.mob-testing",false);getConfig().set("enabled",true);saveConfig();
                 core.audit("ZONE_OPENED",sender,"twilight","Zone opened",java.util.Map.of());
                 discord.publish("Twilight opened",java.util.Map.of("World",getConfig().getString("world","twilight")));
-                sender.sendMessage("Twilight opened.");return true;
+                sender.sendMessage(message("twilight-plugin-9","Twilight opened."));return true;
             }
-            if(action.equals("killmobs")){mobs.clear();sender.sendMessage("Tracked mobs removed.");return true;}
+            if(action.equals("killmobs")){mobs.clear();sender.sendMessage(message("twilight-plugin-10","Tracked mobs removed."));return true;}
             if(action.equals("rotateportals")){sender.sendMessage(portals.rotate()?"Portals relocated.":"No complete set of safe loaded locations found.");return true;}
             if(action.equals("portals")){if(sender instanceof org.bukkit.entity.Player p)menus.portals(p);else portals.list(sender);return true;}
             if(action.equals("debug")){sender.sendMessage("CombatTag="+combat.ready()+" Factions="+factions.ready()+" Backpacks="+backpacks.ready()+" Portals="+portals.count()+" Mobs="+mobs.count());return true;}
@@ -244,15 +247,15 @@ public final class TwilightPlugin extends JavaPlugin {
                 switch(action){
                     case "spawnmob" -> {if(args.length<2||args.length>3||(args.length==3&&!args[2].equalsIgnoreCase("elite"))){sender.sendMessage("/vtz spawnmob <type> [elite]");return true;}boolean spawned=mobs.manualSpawn(player,args[1].toLowerCase(java.util.Locale.ROOT),args.length==3);sender.sendMessage(spawned?"Mob spawned.":"Spawn rejected: ring, cap, loot table, safe ground or mob access.");if(spawned)core.audit("MOB_SPAWN",player,args[1],"Manual mob spawn",java.util.Map.of("elite",Boolean.toString(args.length==3)));return true;}
                     case "setcenter" -> {try{setCenter(player);}catch(RuntimeException ex){sender.sendMessage(ex.getMessage());return true;}}
-                    case "setspawn" -> {if(ring(player.getLocation())!=0){sender.sendMessage("Stand in the sanctuary.");return true;}travel.setLocation("entry.location",player.getLocation());}
-                    case "setexit" -> {if(inWorld(player.getLocation())){sender.sendMessage("Exit must be outside Twilight.");return true;}travel.setLocation("exit",player.getLocation());}
+                    case "setspawn" -> {if(ring(player.getLocation())!=0){sender.sendMessage(message("twilight-plugin-11","Stand in the sanctuary."));return true;}travel.setLocation("entry.location",player.getLocation());}
+                    case "setexit" -> {if(inWorld(player.getLocation())){sender.sendMessage(message("twilight-plugin-12","Exit must be outside Twilight."));return true;}travel.setLocation("exit",player.getLocation());}
                     case "addportal" -> {sender.sendMessage(portals.add(player.getLocation())?"Portal added.":"Stand in a combat ring.");return true;}
                     case "removeportal" -> {sender.sendMessage(portals.remove(player.getLocation())?"Portal removed.":"No permanent portal nearby.");return true;}
-                    default -> {sender.sendMessage("Command not implemented yet.");return true;}
+                    default -> {sender.sendMessage(message("twilight-plugin-13","Command not implemented yet."));return true;}
                 }
-                sender.sendMessage("Location saved.");return true;
+                sender.sendMessage(message("twilight-plugin-14","Location saved."));return true;
             }
         }
-        sender.sendMessage("Twilight Zone is not yet open."); return true;
+        sender.sendMessage(message("twilight-plugin-15","Twilight Zone is not yet open.")); return true;
     }
 }
