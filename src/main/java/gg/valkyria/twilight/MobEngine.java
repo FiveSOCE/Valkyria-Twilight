@@ -12,7 +12,8 @@ import net.kyori.adventure.text.Component;
 
 final class MobEngine implements Listener {
     private final TwilightPlugin plugin;
-    private final ConfiguredLoot loot;
+    private ConfiguredLoot loot;
+    void replaceLoot(ConfiguredLoot next){this.loot=Objects.requireNonNull(next);clear();}
     private final RewardDelivery rewards;
     private final NamespacedKey marker;
     private final Random random = new Random();

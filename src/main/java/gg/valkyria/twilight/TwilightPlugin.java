@@ -10,6 +10,8 @@ public final class TwilightPlugin extends JavaPlugin {
     private MobEngine mobs;
     private TravelService travel;
     private PortalService portals;
+    private AdminMenus menus;
+    PortalService portals(){return portals;}
     private final CombatBridge combat=new CombatBridge();
     private final FactionBridge factions=new FactionBridge();
     FactionBridge factions(){return factions;}
@@ -33,6 +35,8 @@ public final class TwilightPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new DeathPolicy(this,backpacks),this);
         getServer().getScheduler().runTaskTimer(this,restrictions::tick,20L,20L);
         portals=new PortalService(this,travel);
+        menus=new AdminMenus(this);
+        getServer().getPluginManager().registerEvents(menus,this);
         getServer().getPluginManager().registerEvents(travel,this);
         getServer().getPluginManager().registerEvents(portals,this);
         getServer().getPluginManager().registerEvents(new ZoneProtection(this), this);
@@ -50,6 +54,25 @@ public final class TwilightPlugin extends JavaPlugin {
         getLogger().warning("Development foundation only. Entry remains disabled until protection and integrations are implemented.");
     }
     @Override public void onDisable(){if(mobs!=null)mobs.clear();if(travel!=null)travel.close();if(statistics!=null)statistics.close();}
+    void editConfig(String key,Object value){
+        Object previous=getConfig().get(key);
+        getConfig().set(key,value);
+        try{
+            var next=new ConfiguredLoot(getConfig().getConfigurationSection("loot"));
+            validateMobs();
+            saveConfig();
+            if(key.startsWith("loot."))mobs.replaceLoot(next);
+        }catch(RuntimeException e){getConfig().set(key,previous);throw e;}
+    }
+    private void validateMobs(){
+        var root=getConfig().getConfigurationSection("mobs");if(root==null)throw new IllegalArgumentException("Missing mobs");
+        for(String key:root.getKeys(false)){
+            var c=root.getConfigurationSection(key);if(c==null)throw new IllegalArgumentException("Invalid mob "+key);
+            new MobStats(c.getDouble("health"),c.getDouble("damage"),c.getDouble("speed"),c.getInt("xp"));
+            if(c.getDouble("cooldown",15)<=0||c.getInt("min-ring")<1||c.getInt("min-ring")>4)throw new IllegalArgumentException("Invalid cooldown or ring for "+key);
+            org.bukkit.entity.EntityType.valueOf(c.getString("entity"));
+        }
+    }
     private void loadLayout() {
         layout = new RingLayout(getConfig().getDouble("center.x"),getConfig().getDouble("center.z"),getConfig().getDoubleList("radii"));
     }
@@ -73,6 +96,7 @@ public final class TwilightPlugin extends JavaPlugin {
                 sender.sendMessage("Twilight: sanctuary + four combat rings. Rings 1–2 PvE, 3–4 PvPvE.");
                 sender.sendMessage("Radii: "+getConfig().getDoubleList("radii")+" | Portals: "+portals.count()+" | Development access only.");return true;
             }
+            if(args.length==1&&args[0].equalsIgnoreCase("loot")&&sender instanceof org.bukkit.entity.Player p){menus.loot(p,false);return true;}
             if(args.length==1&&args[0].equalsIgnoreCase("portals")){portals.list(sender);return true;}
             if(sender instanceof org.bukkit.entity.Player player){
                 if(args.length==0){travel.entry(player);return true;}
@@ -92,7 +116,10 @@ public final class TwilightPlugin extends JavaPlugin {
             }
             if(action.equals("killmobs")){mobs.clear();sender.sendMessage("Tracked mobs removed.");return true;}
             if(action.equals("rotateportals")){sender.sendMessage(portals.rotate()?"Portals relocated.":"No complete set of safe loaded locations found.");return true;}
-            if(action.equals("portals")){portals.list(sender);return true;}
+            if(action.equals("portals")){if(sender instanceof org.bukkit.entity.Player p)menus.portals(p);else portals.list(sender);return true;}
+            if(action.equals("debug")){sender.sendMessage("CombatTag="+combat.ready()+" Factions="+factions.ready()+" Backpacks="+backpacks.ready()+" Portals="+portals.count()+" Mobs="+mobs.count());return true;}
+            if(action.equals("loot")&&sender instanceof org.bukkit.entity.Player p){menus.loot(p,true);return true;}
+            if(action.equals("mobs")&&sender instanceof org.bukkit.entity.Player p){menus.mobs(p);return true;}
             if(sender instanceof org.bukkit.entity.Player player){
                 switch(action){
                     case "setspawn" -> {if(ring(player.getLocation())!=0){sender.sendMessage("Stand in the sanctuary.");return true;}travel.setLocation("entry.location",player.getLocation());}
