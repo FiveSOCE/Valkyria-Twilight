@@ -11,6 +11,9 @@ public final class TwilightPlugin extends JavaPlugin {
     private TravelService travel;
     private PortalService portals;
     private final CombatBridge combat=new CombatBridge();
+    private final FactionBridge factions=new FactionBridge();
+    FactionBridge factions(){return factions;}
+    private BackpackBridge backpacks;
     CombatBridge combat(){return combat;}
     TravelService travel(){return travel;}
     boolean inWorld(Location l){return l!=null&&l.getWorld()!=null&&l.getWorld().getName().equals(getConfig().getString("world"));}
@@ -20,6 +23,11 @@ public final class TwilightPlugin extends JavaPlugin {
             getLogger().severe(e.getMessage()); getServer().getPluginManager().disablePlugin(this); return;
         }
         travel=new TravelService(this,combat);
+        backpacks=new BackpackBridge(this);
+        var restrictions=new PlayerRestrictions(this);
+        getServer().getPluginManager().registerEvents(restrictions,this);
+        getServer().getPluginManager().registerEvents(new DeathPolicy(this,backpacks),this);
+        getServer().getScheduler().runTaskTimer(this,restrictions::tick,20L,20L);
         portals=new PortalService(this,travel);
         getServer().getPluginManager().registerEvents(travel,this);
         getServer().getPluginManager().registerEvents(portals,this);
@@ -27,7 +35,7 @@ public final class TwilightPlugin extends JavaPlugin {
         getServer().getScheduler().runTaskTimer(this,portals::tick,20L,20L);
         try {
             var loot=new ConfiguredLoot(getConfig().getConfigurationSection("loot"));
-            mobs=new MobEngine(this,loot,new RewardDelivery(new BackpackBridge(this)));
+            mobs=new MobEngine(this,loot,new RewardDelivery(backpacks));
             getServer().getPluginManager().registerEvents(mobs,this);
             long interval=20L;
             getServer().getScheduler().runTaskTimer(this,mobs::tick,interval,interval);
@@ -57,6 +65,16 @@ public final class TwilightPlugin extends JavaPlugin {
         }
         if(command.getName().equals("vtz")){
             String action=args.length==0?"":args[0].toLowerCase(java.util.Locale.ROOT);
+            if(action.equals("evacuate")||action.equals("disable")){
+                getConfig().set("development.travel-testing",false);getConfig().set("development.mob-testing",false);getConfig().set("enabled",false);saveConfig();
+                travel.close();mobs.clear();
+                int moved=0,failed=0;
+                for(var player:getServer().getOnlinePlayers())if(inWorld(player.getLocation())){
+                    if(travel.evacuate(player))moved++;else failed++;
+                }
+                sender.sendMessage("Twilight closed. Evacuated "+moved+"; failed "+failed+".");return true;
+            }
+            if(action.equals("killmobs")){mobs.clear();sender.sendMessage("Tracked mobs removed.");return true;}
             if(action.equals("rotateportals")){sender.sendMessage(portals.rotate()?"Portals relocated.":"No complete set of safe loaded locations found.");return true;}
             if(action.equals("portals")){portals.list(sender);return true;}
             if(sender instanceof org.bukkit.entity.Player player){

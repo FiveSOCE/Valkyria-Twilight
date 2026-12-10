@@ -15,8 +15,17 @@ final class BackpackBridge implements RewardDelivery.BackpackDeposit {
     }
     boolean ready(){
         var r=registration();if(r==null)return false;
-        try{r.getService().getMethod("depositWorn",Player.class,ItemStack.class);return true;}
+        try{r.getService().getMethod("depositWorn",Player.class,ItemStack.class);r.getService().getMethod("drainOnDeath",Player.class);return true;}
         catch(NoSuchMethodException e){return false;}
+    }
+    java.util.List<ItemStack> drain(Player player){
+        var r=registration();
+        if(r==null){plugin.getLogger().severe("Backpack service missing at Twilight death");return java.util.List.of();}
+        try{
+            Object result=r.getService().getMethod("drainOnDeath",Player.class).invoke(r.getProvider(),player);
+            if(!(result instanceof java.util.List<?> list))throw new IllegalStateException("Invalid drain result");
+            return list.stream().map(ItemStack.class::cast).toList();
+        }catch(ReflectiveOperationException|RuntimeException e){plugin.getLogger().severe("Backpack drain failed for "+player.getUniqueId()+": "+e);return java.util.List.of();}
     }
     @Override public ItemStack depositWorn(Player player,ItemStack reward){
         var r=registration();if(r==null)return reward;

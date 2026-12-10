@@ -1,0 +1,52 @@
+package gg.valkyria.twilight;
+import java.util.*;
+import org.bukkit.*;
+import org.bukkit.entity.Player;
+import org.bukkit.event.*;
+import org.bukkit.event.player.*;
+import org.bukkit.event.entity.EntityDamageEvent;
+import net.kyori.adventure.text.Component;
+
+final class PlayerRestrictions implements Listener {
+    private final TwilightPlugin plugin;
+    private final Map<UUID,Integer> lastRing=new HashMap<>();
+    private static final Set<String> ALLOWED=Set.of("twilight","tz","backpack","fix","repair","feed","msg","tell","w","r","reply","f","factions","balance","bal","rules");
+    PlayerRestrictions(TwilightPlugin plugin){this.plugin=plugin;}
+    private boolean restricted(Player p){return plugin.inWorld(p.getLocation())&&!p.hasPermission("valkyriatwilight.bypass");}
+    void tick(){
+        Set<UUID> present=new HashSet<>();
+        for(Player p:Bukkit.getOnlinePlayers()){
+            if(!plugin.inWorld(p.getLocation()))continue;
+            present.add(p.getUniqueId());
+            if(restricted(p)){
+                if(p.isFlying())p.setFlying(false);
+                if(p.getAllowFlight())p.setAllowFlight(false);
+                if(p.isGliding())p.setGliding(false);
+            }
+            int ring=plugin.ring(p.getLocation());
+            String label=ring==0?"Sanctuary":ring<0?"Outside boundary":"Ring "+ring+(RingLayout.pvp(ring)?" | PvPvE":" | PvE");
+            p.sendActionBar(Component.text("Twilight | "+label));
+            Integer before=lastRing.put(p.getUniqueId(),ring);
+            if(before!=null&&before!=ring)p.sendMessage("You entered "+label+".");
+        }
+        lastRing.keySet().retainAll(present);
+    }
+    @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
+    public void command(PlayerCommandPreprocessEvent e){
+        if(!restricted(e.getPlayer()))return;
+        String[] tokens=e.getMessage().substring(1).trim().toLowerCase(Locale.ROOT).split("\\s+");
+        String root=tokens[0];
+        if(root.contains(":")){e.setCancelled(true);return;}
+        var registered=Bukkit.getPluginCommand(root);
+        String canonical=registered==null?root:registered.getName().toLowerCase(Locale.ROOT);
+        boolean allowed=ALLOWED.contains(root)&&ALLOWED.contains(canonical);
+        if(root.equals("f")||root.equals("factions")||canonical.equals("f")||canonical.equals("factions"))
+            allowed=tokens.length>1&&Set.of("chat","c","who","show","info","list","map","top").contains(tokens[1]);
+        if(canonical.equals("backpack")&&tokens.length>1)allowed=false;
+        if(!allowed){e.setCancelled(true);e.getPlayer().sendMessage("That command is unavailable in Twilight.");}
+    }
+    @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
+    public void sanctuary(EntityDamageEvent e){
+        if(e.getEntity() instanceof Player&&plugin.ring(e.getEntity().getLocation())==0)e.setCancelled(true);
+    }
+}

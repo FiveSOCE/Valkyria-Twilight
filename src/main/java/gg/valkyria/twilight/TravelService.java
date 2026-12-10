@@ -41,14 +41,14 @@ final class TravelService implements Listener {
     boolean entry(Player p){
         UUID id=p.getUniqueId();
         if(!p.hasPermission("valkyriatwilight.bypass")||!plugin.getConfig().getBoolean("development.travel-testing",false)){p.sendMessage("Twilight Zone is closed for development.");return false;}
-        if(combat.tagged(id)||pending.containsKey(id)||System.currentTimeMillis()<cooldown.getOrDefault(id,0L)){p.sendMessage("Entry unavailable: combat, cooldown or pending entry.");return false;}
+        if(plugin.inWorld(p.getLocation())||combat.tagged(id)||pending.containsKey(id)||System.currentTimeMillis()<cooldown.getOrDefault(id,0L)){p.sendMessage("Entry unavailable: combat, cooldown or pending entry.");return false;}
         Location spawn=location("entry.location");
         if(spawn==null||plugin.ring(spawn)!=0){p.sendMessage("Twilight sanctuary is not configured.");return false;}
         int seconds=Math.max(0,plugin.getConfig().getInt("entry.warmup-seconds",5));
         p.sendMessage("Entering Twilight in "+seconds+" seconds. Do not move.");
         pending.put(id,Bukkit.getScheduler().runTaskLater(plugin,()->{
             pending.remove(id);
-            if(!p.isOnline()||p.isDead()||combat.tagged(id))return;
+            if(!p.isOnline()||p.isDead()||combat.tagged(id)||!plugin.getConfig().getBoolean("development.travel-testing",false))return;
             if(transfer(p,spawn))cooldown.put(id,System.currentTimeMillis()+Math.max(0,plugin.getConfig().getInt("entry.cooldown-seconds",30))*1000L);
         },Math.max(1,seconds*20L)));return true;
     }
@@ -61,6 +61,12 @@ final class TravelService implements Listener {
         if(!combat.clear(p.getUniqueId()))plugin.getLogger().warning("Could not clear combat tag after extraction for "+p.getUniqueId());
         return true;
     }
+    boolean evacuate(Player p){
+        Location exit=location("exit");
+        if(exit==null||plugin.inWorld(exit))return false;
+        if(!transfer(p,exit))return false;
+        combat.clear(p.getUniqueId());return true;
+    }
     void cancel(Player p){var t=pending.remove(p.getUniqueId());if(t!=null){t.cancel();p.sendMessage("Twilight entry cancelled.");}}
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
     public void move(PlayerMoveEvent e){
@@ -69,6 +75,6 @@ final class TravelService implements Listener {
     }
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
     public void damage(EntityDamageEvent e){if(e.getEntity() instanceof Player p&&e.getFinalDamage()>0)cancel(p);}
-    @EventHandler public void quit(PlayerQuitEvent e){cancel(e.getPlayer());cooldown.remove(e.getPlayer().getUniqueId());}
+    @EventHandler public void quit(PlayerQuitEvent e){cancel(e.getPlayer());}
     void close(){pending.values().forEach(BukkitTask::cancel);pending.clear();}
 }

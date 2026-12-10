@@ -58,7 +58,7 @@ final class ZoneProtection implements Listener {
         int a=plugin.ring(attacker.getLocation()),v=plugin.ring(victim.getLocation());
         if(a<0||v<0||v==0||a==0){e.setCancelled(true);return;}
         if(attacker instanceof Player&&victim instanceof Player){
-            if(!RingLayout.pvp(a)||!RingLayout.pvp(v))e.setCancelled(true);
+            if(!RingLayout.pvp(a)||!RingLayout.pvp(v)||!plugin.factions().canFight(attacker.getUniqueId(),victim.getUniqueId()))e.setCancelled(true);
         }else if(a!=v)e.setCancelled(true);
     }
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
