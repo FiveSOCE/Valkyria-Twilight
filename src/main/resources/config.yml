@@ -21,9 +21,13 @@ portals:
   max-chunk-loads-per-rotation: 16
   excluded-regions: []
   allowed-floor-materials: []
+  avoid-structures: true
+  structure-scan-radius: 3
+  structure-materials: [CHISELED_STONE_BRICKS, STONE_BRICKS, POLISHED_ANDESITE, QUARTZ_BLOCK]
 spawning:
   global-cap: 1000
   pack-size: 12
+  assist-radius: 12
   interval-seconds: 5
   local-caps: [70, 70, 90, 100]
   elite-chances: [0.02, 0.05, 0.10, 0.20]
@@ -195,3 +199,10 @@ messages:
   statistics-service-2: 'Leaderboard unavailable.'
   statistics-service-3: 'No records yet.'
   admin-menus-1: 'Hold a reward item first.'
+
+# Override any GUI button by menu type and action; {name} and {lore} preserve defaults.
+gui-text:
+  entries:
+    factory:
+      name: 'Add native reward'
+      lore: ['{lore}']

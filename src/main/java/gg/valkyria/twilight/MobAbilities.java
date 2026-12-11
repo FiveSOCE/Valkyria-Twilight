@@ -58,7 +58,11 @@ final class MobAbilities {
             case "assassin" -> {
                 if(!e.hasLineOfSight(target)){used=false;break;}
                 Vector dir=target.getLocation().toVector().subtract(e.getLocation().toVector());if(dir.lengthSquared()>0)e.setVelocity(dir.normalize().multiply(.9).setY(.15));
-                if(e.getLocation().distanceSquared(target.getLocation())<=9)engine.abilityHit(t,target,t.stats().damage()*c.getDouble("strike-multiplier",1.25)*strength);
+                double damage=t.stats().damage()*c.getDouble("strike-multiplier",1.25)*strength;
+                Bukkit.getScheduler().runTaskLater(plugin,()->{
+                    if(!engine.tracked(e.getUniqueId())||!e.isValid()||e.isDead()||target.isDead()||!target.isOnline()||!target.getWorld().equals(e.getWorld())||plugin.ring(e.getLocation())!=t.ring()||plugin.ring(target.getLocation())!=t.ring())return;
+                    if(e.hasLineOfSight(target)&&e.getLocation().distanceSquared(target.getLocation())<=9)engine.abilityHit(t,target,damage);
+                },6L);
             }
             case "guardian" -> {
                 var victims=nearby(t,e.getLocation(),c.getDouble("radius",4));if(victims.isEmpty()){used=false;break;}

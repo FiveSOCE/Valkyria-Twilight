@@ -134,6 +134,17 @@ final class MobEngine implements Listener {
         if(e.getCause()==EntityDamageEvent.DamageCause.FIRE_TICK||e.getCause()==EntityDamageEvent.DamageCause.FIRE)e.setCancelled(true);
         else Bukkit.getScheduler().runTask(plugin,()->{if(t.entity().isValid()&&!t.entity().isDead())name(t);});
     }
+    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
+    public void assist(EntityDamageByEntityEvent e){
+        var attacked=active.get(e.getEntity().getUniqueId());if(attacked==null)return;
+        Entity source=e.getDamager();if(source instanceof Projectile projectile&&projectile.getShooter() instanceof Entity shooter)source=shooter;
+        if(!(source instanceof Player player)||player.getGameMode()!=GameMode.SURVIVAL||plugin.ring(player.getLocation())!=attacked.ring())return;
+        double radius=plugin.getConfig().getDouble("spawning.assist-radius",12);
+        for(Entity nearby:attacked.entity().getNearbyEntities(radius,radius,radius)){
+            var other=active.get(nearby.getUniqueId());
+            if(other!=null&&other.ring()==attacked.ring()&&nearby instanceof Mob ally&&ally.isValid()&&!ally.isDead()&&ally.getTarget()==null&&ally.hasLineOfSight(player))ally.setTarget(player);
+        }
+    }
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
     public void hit(EntityDamageByEntityEvent e){
         Entity source=e.getDamager();

@@ -104,7 +104,18 @@ final class PortalService implements Listener {
             if(l.getX()>=Math.min(ax.doubleValue(),bx.doubleValue())&&l.getX()<=Math.max(ax.doubleValue(),bx.doubleValue())&&l.getZ()>=Math.min(az.doubleValue(),bz.doubleValue())&&l.getZ()<=Math.max(az.doubleValue(),bz.doubleValue()))return true;
         }
         var allowed=plugin.getConfig().getStringList("portals.allowed-floor-materials");
-        return !allowed.isEmpty()&&!allowed.contains(l.clone().subtract(0,1,0).getBlock().getType().name());
+        if(!allowed.isEmpty()&&!allowed.contains(l.clone().subtract(0,1,0).getBlock().getType().name()))return true;
+        if(!plugin.getConfig().getBoolean("portals.avoid-structures",true))return false;
+        int radius=Math.max(0,Math.min(8,plugin.getConfig().getInt("portals.structure-scan-radius",3)));
+        var deny=plugin.getConfig().getStringList("portals.structure-materials");
+        for(int x=-radius;x<=radius;x++)for(int z=-radius;z<=radius;z++){
+            Location at=l.clone().add(x,0,z);
+            if(!at.getWorld().isChunkLoaded(at.getBlockX()>>4,at.getBlockZ()>>4))return true;
+            for(int dy=-2;dy<=3;dy++){
+                String material=at.clone().add(0,dy,0).getBlock().getType().name();
+                if(deny.contains(material)||material.endsWith("_BRICKS")||material.endsWith("_PLANKS")||material.endsWith("_STAIRS")||material.endsWith("_WALL")||material.endsWith("_SLAB")||material.endsWith("_FENCE"))return true;
+            }
+        }return false;
     }
     boolean rotate(){
         World w=Bukkit.getWorld(plugin.getConfig().getString("world","twilight"));if(w==null)return false;
