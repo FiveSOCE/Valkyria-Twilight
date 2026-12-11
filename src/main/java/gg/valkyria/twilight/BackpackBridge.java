@@ -15,7 +15,7 @@ final class BackpackBridge implements RewardDelivery.BackpackDeposit {
     }
     boolean ready(){
         var r=registration();if(r==null)return false;
-        try{r.getService().getMethod("depositWorn",Player.class,ItemStack.class);r.getService().getMethod("drainOnDeath",Player.class);return true;}
+        try{r.getService().getMethod("depositWorn",Player.class,ItemStack.class);r.getService().getMethod("drainOnDeath",Player.class);r.getService().getMethod("drainEscrowOnDeath",ItemStack[].class);return true;}
         catch(NoSuchMethodException e){return false;}
     }
     java.util.List<ItemStack> drain(Player player){
@@ -26,6 +26,14 @@ final class BackpackBridge implements RewardDelivery.BackpackDeposit {
             if(!(result instanceof java.util.List<?> list))throw new IllegalStateException("Invalid drain result");
             return list.stream().map(ItemStack.class::cast).toList();
         }catch(ReflectiveOperationException|RuntimeException e){plugin.getLogger().severe("Backpack drain failed for "+player.getUniqueId()+": "+e);return java.util.List.of();}
+    }
+    java.util.List<ItemStack> drainEscrow(ItemStack[] escrow){
+        var r=registration();if(!ready()||r==null)throw new IllegalStateException("Backpack escrow API unavailable");
+        try{
+            Object result=r.getService().getMethod("drainEscrowOnDeath",ItemStack[].class).invoke(r.getProvider(),(Object)escrow);
+            if(!(result instanceof java.util.List<?> list))throw new IllegalStateException("Invalid escrow result");
+            return list.stream().map(ItemStack.class::cast).toList();
+        }catch(ReflectiveOperationException e){throw new IllegalStateException("Escrow drain failed",e);}
     }
     @Override public ItemStack depositWorn(Player player,ItemStack reward){
         var r=registration();if(r==null)return reward;

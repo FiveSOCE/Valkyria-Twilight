@@ -80,6 +80,27 @@ public final class TwilightPlugin extends JavaPlugin {
         registerSeasonEvents();
         getLogger().warning("Development foundation only. Entry remains disabled until protection and integrations are implemented.");
     }
+    public boolean isTwilightLogoutWorld(Location at){return inWorld(at);}
+    public boolean twilightLogoutReady(){return backpacks!=null&&backpacks.ready()&&statistics!=null&&statistics.ready()&&travel.exit()!=null;}
+    public boolean canAttackTwilightLogout(org.bukkit.entity.Player attacker,java.util.UUID victim,Location at){
+        return inWorld(at)&&RingLayout.pvp(ring(at))&&RingLayout.pvp(ring(attacker.getLocation()))&&factions.canFight(attacker.getUniqueId(),victim);
+    }
+    public java.util.List<org.bukkit.inventory.ItemStack> drainTwilightLogout(org.bukkit.inventory.ItemStack[] inventory){
+        if(!twilightLogoutReady())throw new IllegalStateException("Twilight logout integration unavailable");
+        return backpacks.drainEscrow(inventory);
+    }
+    public void recordTwilightLogout(java.util.UUID victim,String name,java.util.UUID killer,Location at)throws Exception{
+        statistics.offlineDeath(victim,name,killer,ring(at));
+    }
+    public boolean restoreTwilightLogout(org.bukkit.entity.Player player,Location at,boolean dead){
+        if(dead){
+            Location exit=travel.exit();if(exit==null||inWorld(exit))return false;
+            if(!travel.transfer(player,exit))return false;
+            player.setLevel(0);player.setExp(0);player.setTotalExperience(0);return true;
+        }
+        if(!inWorld(at))return false;
+        return travel.transfer(player,at);
+    }
     public void validateSeasonReset(String target,String id){
         if(!"TWILIGHT".equals(target)||id==null||id.isBlank())throw new IllegalArgumentException("Invalid Twilight reset request");
         if(statistics==null||!statistics.ready())throw new IllegalStateException("Twilight statistics unavailable");

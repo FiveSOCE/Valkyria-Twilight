@@ -31,6 +31,7 @@ final class StatisticsStore implements AutoCloseable {
         }catch(Exception e){worker.shutdownNow();throw new IllegalStateException("Unable to open Twilight statistics",e);}
     }
     boolean ready(){return ready;}
+    CompletableFuture<Void> flush(){return submit(()->null);}
     void increment(UUID id,String name,Map<String,Long> values){
         if(!ready||values.isEmpty())return;
         Map<String,Long> snapshot=Map.copyOf(values);
