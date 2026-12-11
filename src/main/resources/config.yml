@@ -159,6 +159,13 @@ gui-titles:
 
 # Gameplay and administrative messages. Use & colour codes.
 messages:
+  entry-countdown: 'Entering Twilight in {seconds} seconds. Do not move.'
+  rare-reward: '{player} found {reward} in Twilight Ring {ring}{elite}!'
+  ring-actionbar: 'Twilight | {ring}'
+  ring-enter: 'You entered {ring}.'
+  restricted-command: 'That command is unavailable in Twilight.'
+  portal-hologram: 'EXTRACTION PORTAL | Ring {ring}'
+  portal-coordinate: 'Ring {ring}: {x}, {y}, {z}'
   travel-service-1: 'Twilight Zone is closed for development.'
   travel-service-2: 'Entry unavailable: combat, cooldown or pending entry.'
   travel-service-3: 'Twilight sanctuary is not configured.'

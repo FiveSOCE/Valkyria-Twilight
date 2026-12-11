@@ -58,7 +58,7 @@ final class PortalService implements Listener {
         for(Location l:locations){
             if(!l.getWorld().isChunkLoaded(l.getBlockX()>>4,l.getBlockZ()>>4)||holograms.containsKey(l))continue;
             var display=l.getWorld().spawn(l.clone().add(0,2.3,0),org.bukkit.entity.TextDisplay.class,d->{
-                d.text(Component.text("EXTRACTION PORTAL | Ring "+plugin.ring(l)));
+                d.text(Component.text(plugin.message("portal-hologram","EXTRACTION PORTAL | Ring {ring}",Map.of("ring",Integer.toString(plugin.ring(l))))));
                 d.setBillboard(org.bukkit.entity.Display.Billboard.CENTER);d.setPersistent(false);d.setSeeThrough(false);
             });
             holograms.put(l,display);
@@ -67,7 +67,7 @@ final class PortalService implements Listener {
     private List<Location> all(){var result=new ArrayList<>(active);result.addAll(permanent);return result;}
     void list(org.bukkit.command.CommandSender s){
         if(all().isEmpty())s.sendMessage(plugin.message("portal-service-1","No active extraction portals."));
-        for(Location l:all())s.sendMessage("Ring "+plugin.ring(l)+": "+l.getBlockX()+", "+l.getBlockY()+", "+l.getBlockZ());
+        for(Location l:all())s.sendMessage(plugin.message("portal-coordinate","Ring {ring}: {x}, {y}, {z}",Map.of("ring",Integer.toString(plugin.ring(l)),"x",Integer.toString(l.getBlockX()),"y",Integer.toString(l.getBlockY()),"z",Integer.toString(l.getBlockZ()))));
     }
     boolean add(Location l){if(plugin.ring(l)<=0)return false;permanent.add(l.clone());save();return true;}
     boolean remove(Location l){boolean result=permanent.removeIf(p->p.getWorld().equals(l.getWorld())&&p.distanceSquared(l)<25);if(result)save();return result;}

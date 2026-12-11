@@ -50,3 +50,5 @@ Mob editor includes equipment per ring (left click copies held material, right c
 Added configurable static gameplay and administrative messages under `messages` in config.yml, supporting legacy & colour codes. Dynamic status messages and GUI lore are not yet fully localised. Existing configurations use built-in fallbacks.
 
 Booster rewards: `factory: booster`, `id: xp` (or another supported channel), `multiplier: 2.0`, `seconds: 1800`, `weight: 0.1`, `min: 1`, `max: 1`, `rare: true`. Requires updated ValkyriaBoosters. Booster factories are restricted to rings 3–4; custom equipment and crate keys to rings 2–4. No default booster reward rates are enabled. Vouchers are newly issued at roll time, not during previews.
+
+Shared spawn: /vtz setexit remains the explicit override; otherwise extraction, evacuation and opening checks use Core configuredSpawn(). Death respawn uses the same resolver, with an outside vanilla respawn as emergency fallback. Dynamic message placeholders added for entry countdown, ring actionbar/entry, rare rewards, portal holograms and coordinates. Requires updated Core if no explicit exit is set.

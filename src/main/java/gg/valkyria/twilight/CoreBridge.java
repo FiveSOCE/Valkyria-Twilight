@@ -5,6 +5,14 @@ import org.bukkit.entity.Player;
 final class CoreBridge {
     private final TwilightPlugin plugin;
     CoreBridge(TwilightPlugin plugin){this.plugin=plugin;}
+    org.bukkit.Location spawn(){
+        try{
+            var owner=SuiteRewards.owner("ValkyriaCore");
+            Object result=owner.getClass().getMethod("configuredSpawn").invoke(owner);
+            if(result instanceof org.bukkit.Location l&&l.getWorld()!=null&&!plugin.inWorld(l))return l.clone();
+        }catch(ReflectiveOperationException|RuntimeException e){plugin.getLogger().fine("Shared spawn unavailable: "+e.getMessage());}
+        return null;
+    }
     boolean ready(){return SuiteRewards.service("com.mira.core.api.MiraCore")!=null;}
     void audit(String action,CommandSender actor,String target,String message,Map<String,String> metadata){
         var r=SuiteRewards.service("com.mira.core.api.MiraCore");

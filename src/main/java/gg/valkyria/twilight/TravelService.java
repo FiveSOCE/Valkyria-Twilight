@@ -21,6 +21,11 @@ final class TravelService implements Listener {
         if(w==null)return null;
         return new Location(w,c.getDouble("x"),c.getDouble("y"),c.getDouble("z"),(float)c.getDouble("yaw"),(float)c.getDouble("pitch"));
     }
+    Location exit(){
+        Location local=location("exit");
+        if(local!=null&&!plugin.inWorld(local))return local;
+        return plugin.core().spawn();
+    }
     void setLocation(String key,Location l){
         var c=plugin.getConfig();
         c.set(key+".world",l.getWorld().getName());c.set(key+".x",l.getX());c.set(key+".y",l.getY());c.set(key+".z",l.getZ());c.set(key+".yaw",l.getYaw());c.set(key+".pitch",l.getPitch());plugin.saveConfig();
@@ -45,7 +50,7 @@ final class TravelService implements Listener {
         Location spawn=location("entry.location");
         if(spawn==null||plugin.ring(spawn)!=0){p.sendMessage(plugin.message("travel-service-3","Twilight sanctuary is not configured."));return false;}
         int seconds=Math.max(0,plugin.getConfig().getInt("entry.warmup-seconds",5));
-        p.sendMessage("Entering Twilight in "+seconds+" seconds. Do not move.");
+        p.sendMessage(plugin.message("entry-countdown","Entering Twilight in {seconds} seconds. Do not move.",Map.of("seconds",Integer.toString(seconds))));
         pending.put(id,Bukkit.getScheduler().runTaskLater(plugin,()->{
             pending.remove(id);
             if(!p.isOnline()||p.isDead()||combat.tagged(id)||!plugin.canEnter(p))return;
@@ -54,7 +59,7 @@ final class TravelService implements Listener {
     }
     boolean extract(Player p,boolean portal){
         if(plugin.ring(p.getLocation())<0||(!portal&&(plugin.ring(p.getLocation())!=0||combat.tagged(p.getUniqueId()))))return false;
-        Location exit=location("exit");
+        Location exit=exit();
         if(exit==null||plugin.inWorld(exit)){p.sendMessage(plugin.message("travel-service-4","Extraction destination is not configured."));return false;}
         if(!combat.ready()){p.sendMessage(plugin.message("travel-service-5","Extraction unavailable: CombatTag service missing."));return false;}
         if(!transfer(p,exit))return false;
@@ -63,7 +68,7 @@ final class TravelService implements Listener {
         return true;
     }
     boolean evacuate(Player p){
-        Location exit=location("exit");
+        Location exit=exit();
         if(exit==null||plugin.inWorld(exit))return false;
         if(!transfer(p,exit))return false;
         combat.clear(p.getUniqueId());return true;

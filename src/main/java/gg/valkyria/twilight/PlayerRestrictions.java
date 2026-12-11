@@ -25,9 +25,9 @@ final class PlayerRestrictions implements Listener {
             }
             int ring=plugin.ring(p.getLocation());
             String label=ring==0?"Sanctuary":ring<0?"Outside boundary":"Ring "+ring+(RingLayout.pvp(ring)?" | PvPvE":" | PvE");
-            p.sendActionBar(Component.text("Twilight | "+label));
+            p.sendActionBar(Component.text(plugin.message("ring-actionbar","Twilight | {ring}",Map.of("ring",label))));
             Integer before=lastRing.put(p.getUniqueId(),ring);
-            if(before!=null&&before!=ring)p.sendMessage("You entered "+label+".");
+            if(before!=null&&before!=ring)p.sendMessage(plugin.message("ring-enter","You entered {ring}.",Map.of("ring",label)));
         }
         lastRing.keySet().retainAll(present);
     }
@@ -43,7 +43,7 @@ final class PlayerRestrictions implements Listener {
         if(root.equals("f")||root.equals("factions")||canonical.equals("f")||canonical.equals("factions"))
             allowed=tokens.length>1&&Set.of("chat","c","who","show","info","list","map","top").contains(tokens[1]);
         if(canonical.equals("backpack")&&tokens.length>1)allowed=false;
-        if(!allowed){e.setCancelled(true);e.getPlayer().sendMessage("That command is unavailable in Twilight.");}
+        if(!allowed){e.setCancelled(true);e.getPlayer().sendMessage(plugin.message("restricted-command","That command is unavailable in Twilight."));}
     }
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
     public void sanctuary(EntityDamageEvent e){

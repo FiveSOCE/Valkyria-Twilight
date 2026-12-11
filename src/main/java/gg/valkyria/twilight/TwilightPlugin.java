@@ -14,6 +14,11 @@ public final class TwilightPlugin extends JavaPlugin {
     private DiscordBridge discord;
     private CoreBridge core;
     CoreBridge core(){return core;}
+    String message(String key,String fallback,java.util.Map<String,String> values){
+        String result=message(key,fallback);
+        for(var entry:values.entrySet())result=result.replace("{"+entry.getKey()+"}",entry.getValue());
+        return result;
+    }
     String message(String key,String fallback){
         return org.bukkit.ChatColor.translateAlternateColorCodes('&',getConfig().getString("messages."+key,fallback));
     }
@@ -24,7 +29,7 @@ public final class TwilightPlugin extends JavaPlugin {
     void rareReward(org.bukkit.entity.Player player,org.bukkit.inventory.ItemStack item,int ring,boolean elite){
         statistics.record(player,java.util.Map.of("rare_rewards",1L));
         String reward=item.getAmount()+"x "+item.getType().name().toLowerCase(java.util.Locale.ROOT).replace('_',' ');
-        String announcement=player.getName()+" found "+reward+" in Twilight Ring "+ring+(elite?" (Elite)!":"!");
+        String announcement=message("rare-reward","{player} found {reward} in Twilight Ring {ring}{elite}!",java.util.Map.of("player",player.getName(),"reward",reward,"ring",Integer.toString(ring),"elite",elite?" (Elite)":""));
         getServer().broadcast(net.kyori.adventure.text.Component.text(announcement));
         getLogger().info("Rare reward: "+announcement);
         core.audit("RARE_REWARD",player,reward,announcement,java.util.Map.of("ring",Integer.toString(ring)));
@@ -229,7 +234,7 @@ public final class TwilightPlugin extends JavaPlugin {
             if(action.equals("enable")){
                 if(!(sender instanceof org.bukkit.command.ConsoleCommandSender)){sender.sendMessage(message("twilight-plugin-5","Console only."));return true;}
                 if(!getConfig().getBoolean("production.live-tests-approved",false)){sender.sendMessage(message("twilight-plugin-6","Production tests must be approved in configuration first."));return true;}
-                var spawn=travel.location("entry.location");var exit=travel.location("exit");
+                var spawn=travel.location("entry.location");var exit=travel.exit();
                 if(!core.ready()||!combat.ready()||!factions.ready()||!backpacks.ready()||!statistics.ready()||spawn==null||ring(spawn)!=0||exit==null||inWorld(exit)){sender.sendMessage(message("twilight-plugin-7","Opening blocked: required services or entry/exit configuration unavailable."));return true;}
                 if(!portals.rotate()){sender.sendMessage(message("twilight-plugin-8","Opening blocked: could not establish all extraction portals."));return true;}
                 getConfig().set("development.travel-testing",false);getConfig().set("development.mob-testing",false);getConfig().set("enabled",true);saveConfig();

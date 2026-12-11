@@ -34,8 +34,8 @@ final class DeathPolicy implements Listener {
     @EventHandler(priority=EventPriority.HIGHEST)
     public void respawn(PlayerRespawnEvent e){
         Player p=e.getPlayer();if(!p.getPersistentDataContainer().has(respawn,PersistentDataType.BYTE)&&!plugin.inWorld(p.getLocation()))return;
-        Location exit=plugin.travel().location("exit");
-        if(exit==null||plugin.inWorld(exit))exit=Bukkit.getWorlds().stream().filter(w->!plugin.inWorld(w.getSpawnLocation())).findFirst().map(World::getSpawnLocation).orElse(null);
+        Location exit=plugin.travel().exit();
+        if(exit==null||plugin.inWorld(exit)){Location fallback=e.getRespawnLocation();if(!plugin.inWorld(fallback))exit=fallback;}
         if(exit==null){plugin.getLogger().severe("No outside Twilight respawn world");return;}
         e.setRespawnLocation(exit);
         p.getPersistentDataContainer().remove(respawn);
