@@ -1,4 +1,4 @@
-# Development build: keep closed until integrations and protection tests pass.
+# Closed by default. Complete staging tests before enabling public entry.
 enabled: false
 # Name of the dedicated loaded Twilight world. Use /vtz setworld <name> to switch safely.
 world: twilight
@@ -170,7 +170,7 @@ messages:
   restricted-command: 'That command is unavailable in Twilight.'
   portal-hologram: 'EXTRACTION PORTAL | Ring {ring}'
   portal-coordinate: 'Ring {ring}: {x}, {y}, {z}'
-  travel-service-1: 'Twilight Zone is closed for development.'
+  travel-service-1: 'Twilight Zone is currently closed.'
   travel-service-2: 'Entry unavailable: combat, cooldown or pending entry.'
   travel-service-3: 'Twilight sanctuary is not configured.'
   travel-service-4: 'Extraction destination is not configured.'
@@ -179,7 +179,7 @@ messages:
   travel-service-7: 'Twilight is closed; exit unavailable. Contact staff.'
   portal-service-1: 'No active extraction portals.'
   portal-service-2: 'Twilight extraction portals have relocated.'
-  portal-service-3: 'Twilight portals will relocate in 60 seconds.'
+  portal-warning: 'Twilight portals will relocate in {seconds} seconds.'
   twilight-plugin-1: 'Twilight: sanctuary + four combat rings. Rings 1–2 PvE, 3–4 PvPvE.'
   twilight-plugin-2: 'Return to the sanctuary or use a portal.'
   twilight-plugin-3: 'You do not have permission.'

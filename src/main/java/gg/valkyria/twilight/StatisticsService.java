@@ -52,12 +52,11 @@ final class StatisticsService {
     boolean ready(){return store.ready();}
     void resetSeason(String id)throws Exception{store.resetSeason(id).get(30,java.util.concurrent.TimeUnit.SECONDS);seen.clear();}
     void offlineDeath(UUID victim,String name,UUID killer,int ring)throws Exception{
-        store.increment(victim,name,Map.of("deaths",1L));
+        store.increment(victim,name,Map.of("deaths",1L)).get(30,java.util.concurrent.TimeUnit.SECONDS);
         if(killer!=null&&!victim.equals(killer)&&RingLayout.pvp(ring)){
             String killerName=Bukkit.getOfflinePlayer(killer).getName();
-            store.increment(killer,killerName==null?killer.toString():killerName,Map.of("player_kills",1L));
+            store.increment(killer,killerName==null?killer.toString():killerName,Map.of("player_kills",1L)).get(30,java.util.concurrent.TimeUnit.SECONDS);
         }
-        store.flush().get(30,java.util.concurrent.TimeUnit.SECONDS);
     }
     void close(){store.close();}
 }

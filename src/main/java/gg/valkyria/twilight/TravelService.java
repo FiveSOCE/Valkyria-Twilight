@@ -45,7 +45,7 @@ final class TravelService implements Listener {
     }
     boolean entry(Player p){
         UUID id=p.getUniqueId();
-        if(!plugin.canEnter(p)){p.sendMessage(plugin.message("travel-service-1","Twilight Zone is closed for development."));return false;}
+        if(!plugin.canEnter(p)){p.sendMessage(plugin.message("travel-service-1","Twilight Zone is currently closed."));return false;}
         if(plugin.inWorld(p.getLocation())||combat.tagged(id)||pending.containsKey(id)||System.currentTimeMillis()<cooldown.getOrDefault(id,0L)){p.sendMessage(plugin.message("travel-service-2","Entry unavailable: combat, cooldown or pending entry."));return false;}
         Location spawn=location("entry.location");
         if(spawn==null||plugin.ring(spawn)!=0){p.sendMessage(plugin.message("travel-service-3","Twilight sanctuary is not configured."));return false;}

@@ -80,6 +80,8 @@ final class PortalService implements Listener {
         for(int i=0;i<256;i++){
             double a=random.nextDouble()*Math.PI*2,r=Math.sqrt(lo*lo+random.nextDouble()*(hi*hi-lo*lo));
             int x=(int)Math.floor(cx+Math.cos(a)*r),z=(int)Math.floor(cz+Math.sin(a)*r);
+            int scan=Math.max(0,Math.min(8,plugin.getConfig().getInt("portals.structure-scan-radius",3)));
+            if(plugin.getConfig().getBoolean("portals.avoid-structures",true)&&((x&15)<scan||(x&15)>15-scan||(z&15)<scan||(z&15)>15-scan))continue;
             if(!w.isChunkLoaded(x>>4,z>>4)){
                 if(!plugin.getConfig().getBoolean("portals.load-existing-chunks",true)||!w.isChunkGenerated(x>>4,z>>4))continue;
                 if(chunkLoadsRemaining<=0)continue;
@@ -138,7 +140,7 @@ final class PortalService implements Listener {
         long now=System.currentTimeMillis();
         if(now>=nextRotation){if(!rotate())nextRotation=now+10000;}
         else if(!warned&&nextRotation-now<=plugin.getConfig().getLong("portals.warning-seconds",60)*1000){
-            warned=true;World w=Bukkit.getWorld(plugin.getConfig().getString("world","twilight"));if(w!=null)for(Player p:w.getPlayers())p.sendMessage(plugin.message("portal-service-3","Twilight portals will relocate in 60 seconds."));
+            warned=true;World w=Bukkit.getWorld(plugin.getConfig().getString("world","twilight"));if(w!=null)for(Player p:w.getPlayers())p.sendMessage(plugin.message("portal-warning","Twilight portals will relocate in {seconds} seconds.",Map.of("seconds",Long.toString(Math.max(0,(nextRotation-now+999)/1000)))));
         }
         for(Location l:all()){
             if(!l.getWorld().isChunkLoaded(l.getBlockX()>>4,l.getBlockZ()>>4))continue;

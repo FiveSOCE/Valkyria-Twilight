@@ -31,11 +31,11 @@ final class StatisticsStore implements AutoCloseable {
         }catch(Exception e){worker.shutdownNow();throw new IllegalStateException("Unable to open Twilight statistics",e);}
     }
     boolean ready(){return ready;}
-    CompletableFuture<Void> flush(){return submit(()->null);}
-    void increment(UUID id,String name,Map<String,Long> values){
-        if(!ready||values.isEmpty())return;
+
+    CompletableFuture<Void> increment(UUID id,String name,Map<String,Long> values){
+        if(values.isEmpty())return CompletableFuture.completedFuture(null);
         Map<String,Long> snapshot=Map.copyOf(values);
-        submit(()->{
+        return submit(()->{
             db.setAutoCommit(false);
             try(PreparedStatement s=db.prepareStatement("INSERT INTO stats(scope,player,name,metric,value) VALUES(?,?,?,?,?) ON CONFLICT(scope,player,metric) DO UPDATE SET name=excluded.name,value=stats.value+excluded.value")){
                 for(String scope:List.of("season","lifetime"))for(var entry:snapshot.entrySet()){

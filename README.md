@@ -1,58 +1,126 @@
 # ValkyriaTwilight
 
-Development foundation for Valkyria Twilight Zone. **Not ready for deployment.** Entry is deliberately disabled. CI builds test artifacts only; no production release yet.
+Native Paper Factions extraction zone with PvE and PvPvE rings, weighted rewards, seasonal statistics and suite integrations.
 
-Paper 1.21.11–26.3, native Java plugin, no resource pack or MythicMobs. Supply a dedicated world separately. Circular radii default to 100/300/550/900/1300 blocks; rings 1–2 PvE, 3–4 PvPvE. All are configurable.
+## Download
 
-Implemented: configuration defaults for geometry, spawn density, eight mob definitions, abilities and difficulty; pure ring classification with unit tests; build workflow; status command.
+[Download ValkyriaTwilight_1.21.11-26.3.jar](https://github.com/FiveSOCE/Valkyria-Twilight/releases/download/valkyria-modern-1.21.11-26.3/ValkyriaTwilight_1.21.11-26.3.jar)
 
-Outstanding: protection and combat integration, entry/extraction, portal persistence, mob engine, abilities, loot and backpack API, statistics, admin GUIs, season/Discord hooks, live tests. Bosses and Traveler deferred.
+[Release page](https://github.com/FiveSOCE/Valkyria-Twilight/releases/tag/valkyria-modern-1.21.11-26.3) · [Build status](https://github.com/FiveSOCE/Valkyria-Twilight/actions/workflows/build.yml)
 
-Loot contract: one guaranteed reward per normal kill, two elite rolls; killing blow owns reward. Worn Backpack-enchanted chestplate routes backpack first, then inventory, then public ground overflow. Without active enchantment, inventory then public ground overflow. No discarded rewards. Death drops entire inventory and backpack contents. No ownership protection on ground drops.
+The link is populated by successful main-branch CI. This is a staging/prerelease JAR, not a live-certified production build. Public entry is closed by default.
 
-Baseline world protection listeners added (building, buckets, fishing, flight/gliding, chorus fruit, ender chest, natural spawning, terrain damage, ring targeting and PvP boundaries). Teleports remain blocked while entry is closed. Combat-tag/faction checks, exhaustive command and damage-source protection, death and evacuation remain outstanding. Do not deploy on a live world.
+## Requirements and dependencies
 
-Added independent validated starter vanilla loot tables and main-thread reward delivery with immediate public overflow. Backpack adapter and live death-event wiring are not implemented yet; custom signed rewards must come from their owning plugins.
+- Paper 1.21.11 (Java 21) or Paper 26.3 (Java 25); compatibility compiled against both endpoints. Intermediate versions require validation.
+- Dedicated loaded, fully imported or pregenerated map, safe sanctuary, and outside extraction location. No map included; no automatic world import.
+- Writable plugin data directory, SQLite JDBC 3.49.1.0 (Paper library resolver; repository access at first startup), backups and sufficient CPU/memory for mob population.
+- Required opening services: [Core](https://github.com/FiveSOCE/Valkyria-Core), [Factions](https://github.com/FiveSOCE/Valkyria-Factions), [CombatTag](https://github.com/FiveSOCE/Valkyria-Combat-tag) with combat logging enabled, [Backpacks](https://github.com/FiveSOCE/Valkyria-Backpacks) with offline drain API. Use matching updated builds.
+- Soft dependencies / suite policy: ValkyriaCombat, ValkyriaFly, ValkyriaJellylegs, ValkyriaStaff, LuckPerms. Install and test their existing gameplay/permission behaviour.
+- Optional reward providers: ValkyriaItems, ValkyriaEnchantments, ValkyriaSpawners, ValkyriaCrates, ValkyriaWithdraw, ValkyriaBoosters. Required if corresponding factory configured. Use updated native factories.
+- Optional lifecycle and notifications: ValkyriaSeasons (matching TWILIGHT reset target), ValkyriaDiscord (configured logical route). No MythicMobs, Citizens, or resource pack required.
 
-Native mob engine added behind development.mob-testing (false by default). Tracks spawned mobs, scales stats, selects ring-eligible types, applies caps, checks surface locations, suppresses vanilla rewards, delivers configured loot and XP for direct killing blows. Backpack adapter is currently inventory-only. Ability execution, exact local cap enforcement across overlapping players, strict spawn-distance enforcement for every pack member, equipment, restart cleanup, and runtime verification remain outstanding. Do not enable on production.
+## Setup
 
-Mob abilities and scaled equipment added in development mode. Eight ability implementations, elite potency/cooldown, priest exclusions and heal lockout, rage, sorcerer warning, and shared local cap checks are present. Ability timing/telegraphs, assassin dash and strike, projectile damage and vanilla AI interference need live testing; custom mob potion loadouts and restart cleanup remain outstanding. No production release.
+1. Install matching dependencies and JAR; start the server, keep closed.
+2. Import and load map using server tooling. Set `world: twilight` in config or run `/vtz setworld <loaded-world>` from outside the selected world, while both worlds empty and zone closed.
+3. Grant trusted setup staff bypass permission. Stand at centre and run `/vtz setcenter`, then stand in sanctuary and run `/vtz setspawn`. Set outside extraction with `/vtz setexit` or configure Core `shared-spawn`. Explicit exit overrides Core.
+4. Configure ring radii, loot tables and structure exclusions. Run /vtz rotateportals and /vtz debug.
+5. On isolated staging server use development.travel-testing and development.mob-testing as needed (reload via restart; /vtz reload disables test flags). Test the checklist below.
+6. Close the zone, set production.live-tests-approved: true only after actual staging tests; restart or reload while closed; console /vtz enable. Public entry is conditional on required services and valid locations. Never bypass approval on a live server.
 
-Development travel and portal services added: CombatTag service lookup, combat-boundary restrictions, authorized teleport path, entry warmup/cooldown, sanctuary extraction, persisted portal locations and timed rotation with safe surface checks. Staff-only test entry requires development.travel-testing: true and configured entry/exit. Random rotation currently samples loaded chunks only; structure exclusion, holograms, full world coverage, death respawn and complete integration tests remain outstanding. No production deployment.
+## Gameplay
 
-Twilight now calls the existing ValkyriaBackpacks service depositWorn method when present. The updated Backpack plugin is required for automatic collection; older versions fall back to inventory then public ground overflow. Unexpected uncertain persistence errors are logged rather than blindly retrying a reward. Backpack death handling and live verification remain outstanding.
+| Zone | Radius (blocks) | Rules |
+|---|---:|---|
+| Sanctuary | 0–100 | No combat |
+| Ring 1 | 100–300 | PvE |
+| Ring 2 | 300–550 | PvE |
+| Ring 3 | 550–900 | PvPvE |
+| Ring 4 | 900–1300 | PvPvE |
 
-Death policy, Backpack drain integration, Factions membership protection, sanctuary damage protection, command allowlist, continuous flight restrictions, ring announcements/actionbar, mob clearing and online evacuation added. Respawn uses configured outside exit (fallback first non-Twilight world); actual Core spawn hook, exact combat logout integration, command alias checks and offline evacuation still need verification. Development-only access remains gated.
+Horizontal radial geometry, configurable centre/radii. Entry free, 5s warmup, 30s cooldown, movement/damage cancellation, combat-tag restriction. Extract via sanctuary or portal; successful portal extraction clears combat tag. Flight/gliding blocked; block editing, fishing, chorus fruit, terrain explosions, ender chest access and unapproved commands restricted. Pearls within zone subject to combat boundary restrictions. Same faction friendly fire prevented. Existing suite cooldowns and combat restrictions still apply. Staff bypass is privileged. Death drops inventory, armour, offhand and linked backpack contents, clears retained XP and respawns outside. Combat logout uses CombatTag escrow and recovery journal; interrupted transactions require staff reconciliation, not automatic replay.
 
-SQLite statistics use a dedicated single writer, WAL and transactional seasonal/lifetime counter increments. Added /twilight stats [lifetime], /twilight top [metric] [lifetime], and /twilight info. Records mob/ring/elite kills, player kills, deaths, extractions and time. Rare rewards await signed reward integration. Seasonal reset storage operation exists but is not yet connected to Seasons. Paper loads the JDBC runtime library; server dependency resolution and live integration are untested.
+## Mobs and rewards
 
-Native inventory menus: /twilight loot (read-only), /vtz loot (eight tables, paginated entries, add held item with metadata, edit weights and quantities, enable/disable, shift-confirm delete), /vtz mobs (numeric and boolean stats), /vtz portals (list, rotate, add/remove permanent locations), /vtz debug. Loot edits rebuild live tables and remove tracked mobs to avoid stale reward tables. Mob changes apply to future mobs; existing abilities read live config. GUI changes require live testing; equipment editing, full reload, signed-reward validation and production opening remain outstanding.
+| Mob | Earliest ring | Base HP | Damage | Speed | XP | Ability |
+|---|---:|---:|---:|---:|---:|---|
+| Warrior | 1 | 40 | 6 | .23 | 35 | Weakness |
+| Archer | 1 | 30 | 5 | .25 | 20 | Arrow volley |
+| Stalker | 1 | 25 | 5 | .32 | 15 | Slowness |
+| Assassin | 2 | 30 | 9 | .35 | 30 | Dash strike |
+| Guardian | 2 | 100 | 10 | .18 | 40 | Slam/knockback |
+| Priest | 3 | 40 | 4 | .23 | 35 | Nearby mob healing |
+| Sorcerer | 3 | 50 | 8 | .23 | 40 | Delayed blast |
+| Berserker | 4 | 80 | 12 | .28 | 50 | Low-health rage |
 
-Added closed-zone validated reload, ring radius editor /vtz rings, /vtz setcenter, portal holograms and evacuation on reconnect. Geometry changes invalidate random portals and remove out-of-ring permanent portals. World name changes require restart. /vtz enable deliberately refuses public opening until required integrations/tests pass. Reconnect evacuation is deferred until login rather than rewriting offline player data; unloaded-chunk random rotation remains outstanding.
+Default pack 12; global cap 1000; local caps 70/70/90/100; attempts every 5s; distances 15–35, despawn 105; elite chances 2/5/10/20%. Per-ring/elite scaling, custom equipment and permanent potion effects. Normal one roll, elite two rolls by default, final player-attributed hit only; no vanilla equipment drops. Eight independent normal/elite tables. Empty/disabled table suppresses corresponding spawn. Default tables contain vanilla starter loot; set custom rates before production. Reward delivery active backpack → inventory → public ground. Rare rewards broadcast, log, count and publish Discord notification.
 
-Native spawner and crate-key reward factories are supported via verified service interfaces. Configure `factory: spawner` with entity `id` and `spawner-stack`, or `factory: crate-key` with a real key ID; do not enable invalid IDs. Factory rewards currently create templates during config validation; unique-per-item issuance semantics still need integration testing. `rare: true` enables server announcement, logging, seasonal/lifetime rare counter and Discord publication through the configured logical `events` route. GUI supports toggling rarity. Discord close notifications implemented; opening remains gated. Items/Enchants/Withdraw/Boosters do not yet have verified compatible item factories in Twilight. Seasons event timing and Core spawn still outstanding.
+Factory rows require weight > 0 and min/max = 1. Fresh native issuance per roll, no copied plugin-tagged identities.
 
-Season reset bridge exposes validateSeasonReset/resetSeasonData for TWILIGHT. Season end event closes and evacuates the zone. Reset requires a closed empty zone and healthy SQLite store; transactionally clears seasonal counters once per ended season ID, preserves lifetime data, clears random portal locations and retains permanent locations/configuration. Portal reset journal uses atomic replacement. Requires matching Seasons coordinator update. Random portals regenerate on next development opening; offline reset handling and live integration tests remain required.
+| factory | Fields | Rings |
+|---|---|---|
+| spawner | id (entity), spawner-stack | 1–4 |
+| rune | id, level | 1–4 |
+| money-note | value | 1–4 |
+| xp-voucher | value (native XP levels) | 1–4 |
+| custom-item | id | 2–4 |
+| crate-key | id | 2–4 |
+| booster | id (channel), multiplier, seconds | 3–4 |
 
-Factory rewards now validate using non-issued display previews and are created fresh at loot roll, not cloned from issued templates. Supported factories: `custom-item` (id), `rune` (id, level), `money-note` (value), `xp-voucher` (value in native XP levels), `spawner` (id, spawner-stack), `crate-key` (id). All require min/max 1. Plugin-tagged copied items rejected to prevent identity duplication. Factory failures are logged and do not issue fallback counterfeit rewards. Deploy updated owning plugins first. Booster vouchers remain outstanding.
+Example: `{factory: booster, id: xp, multiplier: 2.0, seconds: 1800, weight: 0.1, min: 1, max: 1, rare: true}`. Use actual provider IDs. Rank/perk vouchers excluded from custom item factory. Loot GUI supports native factories via private intercepted chat input, weight/quantity/rarity edits, pagination and toggles. Factory issuance failure is logged, not silently replaced with counterfeit items.
 
-Core audit bridge records zone opening/closure, rare rewards and loot edits. Production opening is console-only, requires explicit live-tests-approved configuration, healthy mandatory services, valid sanctuary/exit and a complete extraction portal rotation. Public access remains off by default. Individual admin command permission nodes inherit from valkyriatwilight.admin; GUI access still requires admin umbrella permission. Configured exit is retained because Core exposes no native spawn API. Live testing and additional reward/portal safeguards remain required.
+## Portals
 
-Added `/vtz spawnmob <type> [elite]` with safe-ground, ring, global cap, open-mob and loot validation. Per-ring equipment overrides are available under `mobs.<type>.equipment.<ring>.<slot>` (material name or AIR; slots helmet/chestplate/leggings/boots/main-hand/off-hand); `mobs.<type>.effects` accepts rows with namespaced potion type and amplifier 0–10. These are YAML settings, not yet GUI controls. Portal selection supports explicit `portals.excluded-regions` rectangular min-x/max-x/min-z/max-z areas and optional `portals.allowed-floor-materials` list. Imported structures must be marked manually; no automatic structure detector. Rotation retries overlapping candidates and persists complete replacement before activating it. Unloaded chunk selection remains outstanding.
+Two random portals per ring, rotate every 1800s, warning 60s; permanent admin portals additional. Holograms/particles, coordinates, instant extraction. Existing chunks only; bounded synchronous loads (default 16, max 32), no new terrain generation. Structure material heuristic and explicit rectangular exclusion regions; imported structures require manual exclusions for reliable avoidance. Rotation preserves old set on failure. World changes clear old portal and sanctuary locations; recreate them. Benchmark chunk loads on host.
 
-### Selecting a Twilight world
-Set `world: twilight` in config.yml before initial startup, or use `/vtz setworld <loaded-world-name>` while the current zone is closed and both worlds are empty. The command saves the world name, clears old sanctuary and portal coordinates (including permanent portals), clears an exit if it points inside the new world, and leaves the zone closed. Reconfigure centre, sanctuary and exit and recreate permanent portals before opening. Permission: `valkyriatwilight.admin.setworld`. Direct world-name changes via reload remain blocked; use the command or restart with a correctly configured map.
+## Commands and permissions
 
-Portal rotation can now load existing generated chunks with a bounded synchronous load budget (default 16, hard limit 32). It never generates new terrain. Pre-generate/import the entire map before opening. Chunk loading can still stall the main thread on slow disks; benchmark rotation on the target host. Existing portal set remains unchanged if a complete replacement cannot be found. Configure `portals.excluded-regions` and `allowed-floor-materials` for imported structure avoidance.
+Player commands: /twilight (alias /tz), /twilight leave, /twilight info, /twilight portals, /twilight loot, /twilight stats [lifetime], /twilight top [metric] [lifetime]. All require `valkyriatwilight.use` (default true). Metrics: mob_kills, ring_1_kills, ring_2_kills, ring_3_kills, ring_4_kills, elite_kills, player_kills, deaths, extractions, time_seconds, rare_rewards.
 
-Mob editor includes equipment per ring (left click copies held material, right click clears, shift-click restores default) and permanent potion effect editor (left increases, right decreases, shift removes; amplifier 0–10). Both save through existing validated configuration and audit changes. GUI titles configurable under `gui-titles`, with `{title}`, `{mob}`, `{ring}` placeholders. Existing mobs retain equipment/effects until replaced. Full message localisation remains outstanding.
+Admin root `valkyriatwilight.admin` (default op) grants child permissions below. Root permission is required even when individual nodes are granted; GUI checks root. `valkyriatwilight.bypass` defaults false.
 
-Added configurable static gameplay and administrative messages under `messages` in config.yml, supporting legacy & colour codes. Dynamic status messages and GUI lore are not yet fully localised. Existing configurations use built-in fallbacks.
+| Command | Permission | Purpose |
+|---|---|---|
+| /vtz status | valkyriatwilight.admin.status | Display state and tracked mob count. |
+| /vtz reload | valkyriatwilight.admin.reload | Reload configuration while closed and empty. |
+| /vtz rings | valkyriatwilight.admin.rings | Open radius editor. |
+| /vtz setcenter | valkyriatwilight.admin.setcenter | Set centre at your position; closed zone. |
+| /vtz enable | valkyriatwilight.admin.enable | Console only; requires staging approval and healthy services. |
+| /vtz disable | valkyriatwilight.admin.disable | Close and evacuate online players. |
+| /vtz evacuate | valkyriatwilight.admin.evacuate | Close and evacuate online players. |
+| /vtz killmobs | valkyriatwilight.admin.killmobs | Remove tracked mobs. |
+| /vtz rotateportals | valkyriatwilight.admin.rotateportals | Rotate random portals; preserve previous set on failure. |
+| /vtz portals | valkyriatwilight.admin.portals | Portal administration GUI (console lists coordinates). |
+| /vtz debug | valkyriatwilight.admin.debug | Integration diagnostics. |
+| /vtz loot | valkyriatwilight.admin.loot | Edit eight loot tables and factory rewards. |
+| /vtz mobs | valkyriatwilight.admin.mobs | Edit mob stats, equipment and effects. |
+| /vtz setspawn | valkyriatwilight.admin.setspawn | Set sanctuary spawn at your position. |
+| /vtz setexit | valkyriatwilight.admin.setexit | Set outside extraction location. |
+| /vtz addportal | valkyriatwilight.admin.addportal | Add permanent portal at your position. |
+| /vtz removeportal | valkyriatwilight.admin.removeportal | Remove nearby permanent portal. |
+| /vtz spawnmob | valkyriatwilight.admin.spawnmob | <type> [elite] — spawn near administrator in valid ring. |
+| /vtz setworld | valkyriatwilight.admin.setworld | <loaded-world> — select empty world; closed zone. |
 
-Booster rewards: `factory: booster`, `id: xp` (or another supported channel), `multiplier: 2.0`, `seconds: 1800`, `weight: 0.1`, `min: 1`, `max: 1`, `rare: true`. Requires updated ValkyriaBoosters. Booster factories are restricted to rings 3–4; custom equipment and crate keys to rings 2–4. No default booster reward rates are enabled. Vouchers are newly issued at roll time, not during previews.
+## Configuration and persistence
 
-Shared spawn: /vtz setexit remains the explicit override; otherwise extraction, evacuation and opening checks use Core configuredSpawn(). Death respawn uses the same resolver, with an outside vanilla respawn as emergency fallback. Dynamic message placeholders added for entry countdown, ring actionbar/entry, rare rewards, portal holograms and coordinates. Requires updated Core if no explicit exit is set.
+- config.yml: world, centre, radii, entry, exit, portals, spawning, rings, elite, mobs, loot, production/development gates, discord.route, messages, gui-titles, gui-text.
+- Per-ring equipment: mobs.<type>.equipment.<ring>.<slot> (material or AIR; helmet/chestplate/leggings/boots/main-hand/off-hand). Effects: mobs.<type>.effects rows type (namespaced potion effect) and amplifier 0–10. Changes affect new mobs.
+- GUI titles support {title}, {mob}, {ring}; button text supports {name}, {lore}. Dynamic gameplay templates include {seconds}, {player}, {reward}, {ring}, {elite}, {x}, {y}, {z}. Some internal diagnostics and reward display text remain fixed.
+- statistics.db (WAL): seasonal/lifetime counters, reset journal; portals.yml: persisted random/permanent coordinates. Back up with server stopped.
+- Season end closes/evacuates online players; reconnect evacuation occurs on login. Matching Seasons coordinator resets seasonal stats and random portals before world restoration, preserves lifetime and configs. Core audit tracks administrative actions and rare rewards. Discord logical route defaults events; open/close/rare only.
 
-Native reward GUI: /vtz loot > ring/table > Add native reward. Select factory, enter parameters via private intercepted chat, toggle rarity, save through validated configuration. GUI button text overrides under gui-text.<menu>.<action>.name/lore preserve defaults via {name}/{lore}; reward display lore is still separate. Assassin dash checks hit range six ticks after launch; nearby idle same-ring mobs assist on player attacks. Portal structure avoidance uses configurable material/nearby-block heuristic, not reliable arbitrary imported structure recognition. Manual exclusion regions remain authoritative.
+## Staging acceptance checklist (not yet certified)
 
-CombatTag escrow bridge: native offline backpack drain, Twilight PvP/faction body attack checks, offline death statistics and authorised reconnect/death teleport with XP removal. Requires matching CombatTag and Backpacks builds. Ambiguous interrupted settlements must be reconciled through CombatTag recovery; no blind replay of drops.
+- Both Paper versions start with matching dependencies; inspect logs and /vtz debug.
+- World selection, boundaries, all teleport paths, flight restrictions, PvP/teammate protection, commands and aliases.
+- Every mob/ability, elite roll, all factory rewards, full backpack/inventory overflow, legitimate death and keepInventory interaction.
+- Logout survive, kill, timeout, restart, duplicate backpack IDs, failed persistence, staff recovery, XP and statistics; confirm no duplicated drops. Never replay ambiguous transactions blindly.
+- Portal rotation on empty imported world, structure exclusions, persistence and failure recovery; benchmark chunk loads.
+- Seasonal reset with escrow outstanding, restart, preserve lifetime and permanent data; do not restore worlds while unresolved escrow remains.
+- Load test up to configured 1000 mobs and measure MSPT/TPS, memory and database backlog.
+- Approve public entry only after all tests pass. Bosses, Traveler NPC and central hub intentionally deferred.
+
+## Build
+
+`gradle clean test build` (Java 21, Gradle 8.10). CI compiles both Paper API endpoints and publishes prerelease asset after successful tests. Source: [config.yml](src/main/resources/config.yml), [plugin.yml](src/main/resources/plugin.yml).

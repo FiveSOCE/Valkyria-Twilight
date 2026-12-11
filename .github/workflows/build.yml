@@ -56,3 +56,13 @@ jobs:
           name: ValkyriaTwilight_1.21.11-26.3
           path: build/libs/ValkyriaTwilight_1.21.11-26.3.jar
           if-no-files-found: error
+      - name: Publish staging release
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="valkyria-modern-1.21.11-26.3"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --target "$GITHUB_SHA" --title "ValkyriaTwilight | Paper 1.21.11–26.3" --notes "Automated staging build. Public entry disabled by default; see README for required live validation." --prerelease
+          fi
+          gh release upload "$tag" build/libs/ValkyriaTwilight_1.21.11-26.3.jar --clobber

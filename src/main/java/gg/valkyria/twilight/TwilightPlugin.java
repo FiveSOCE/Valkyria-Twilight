@@ -22,7 +22,11 @@ public final class TwilightPlugin extends JavaPlugin {
     String message(String key,String fallback){
         return org.bukkit.ChatColor.translateAlternateColorCodes('&',getConfig().getString("messages."+key,fallback));
     }
-    boolean accessOpen(){return getConfig().getBoolean("enabled",false)&&getConfig().getBoolean("production.live-tests-approved",false)&&core.ready()&&combat.ready()&&factions.ready()&&backpacks.ready()&&statistics.ready();}
+    boolean accessOpen(){return getConfig().getBoolean("enabled",false)&&getConfig().getBoolean("production.live-tests-approved",false)&&requiredReady();}
+    boolean requiredReady(){
+        var tag=getServer().getPluginManager().getPlugin("ValkyriaCombatTag");
+        return core!=null&&core.ready()&&combat.ready()&&factions.ready()&&backpacks!=null&&backpacks.ready()&&statistics!=null&&statistics.ready()&&tag instanceof JavaPlugin jp&&tag.isEnabled()&&jp.getConfig().getBoolean("combat-logging.enabled",false)&&travel!=null&&travel.exit()!=null&&travel.location("entry.location")!=null&&ring(travel.location("entry.location"))==0;
+    }
     boolean travelOpen(){return accessOpen()||getConfig().getBoolean("development.travel-testing",false);}
     boolean mobOpen(){return accessOpen()||getConfig().getBoolean("development.mob-testing",false);}
     boolean canEnter(org.bukkit.entity.Player p){return accessOpen()||(getConfig().getBoolean("development.travel-testing",false)&&p.hasPermission("valkyriatwilight.bypass"));}
@@ -78,7 +82,7 @@ public final class TwilightPlugin extends JavaPlugin {
             getServer().getPluginManager().disablePlugin(this);return;
         }
         registerSeasonEvents();
-        getLogger().warning("Development foundation only. Entry remains disabled until protection and integrations are implemented.");
+        getLogger().info("Twilight loaded. Public entry "+(accessOpen()?"enabled":"closed; configure map and complete staging approval before opening")+".");
     }
     public boolean isTwilightLogoutWorld(Location at){return inWorld(at);}
     public boolean twilightLogoutReady(){return backpacks!=null&&backpacks.ready()&&statistics!=null&&statistics.ready()&&travel.exit()!=null;}
@@ -218,7 +222,7 @@ public final class TwilightPlugin extends JavaPlugin {
             }
             if(args.length==1&&args[0].equalsIgnoreCase("info")){
                 sender.sendMessage(message("twilight-plugin-1","Twilight: sanctuary + four combat rings. Rings 1–2 PvE, 3–4 PvPvE."));
-                sender.sendMessage("Radii: "+getConfig().getDoubleList("radii")+" | Portals: "+portals.count()+" | Development access only.");return true;
+                sender.sendMessage("Radii: "+getConfig().getDoubleList("radii")+" | Portals: "+portals.count()+" | "+(accessOpen()?"OPEN":"CLOSED"));return true;
             }
             if(args.length==1&&args[0].equalsIgnoreCase("loot")&&sender instanceof org.bukkit.entity.Player p){menus.loot(p,false);return true;}
             if(args.length==1&&args[0].equalsIgnoreCase("portals")){portals.list(sender);return true;}
@@ -256,7 +260,7 @@ public final class TwilightPlugin extends JavaPlugin {
                 if(!(sender instanceof org.bukkit.command.ConsoleCommandSender)){sender.sendMessage(message("twilight-plugin-5","Console only."));return true;}
                 if(!getConfig().getBoolean("production.live-tests-approved",false)){sender.sendMessage(message("twilight-plugin-6","Production tests must be approved in configuration first."));return true;}
                 var spawn=travel.location("entry.location");var exit=travel.exit();
-                if(!core.ready()||!combat.ready()||!factions.ready()||!backpacks.ready()||!statistics.ready()||spawn==null||ring(spawn)!=0||exit==null||inWorld(exit)){sender.sendMessage(message("twilight-plugin-7","Opening blocked: required services or entry/exit configuration unavailable."));return true;}
+                if(!requiredReady()||spawn==null||ring(spawn)!=0||exit==null||inWorld(exit)){sender.sendMessage(message("twilight-plugin-7","Opening blocked: required services or entry/exit configuration unavailable."));return true;}
                 if(!portals.rotate()){sender.sendMessage(message("twilight-plugin-8","Opening blocked: could not establish all extraction portals."));return true;}
                 getConfig().set("development.travel-testing",false);getConfig().set("development.mob-testing",false);getConfig().set("enabled",true);saveConfig();
                 core.audit("ZONE_OPENED",sender,"twilight","Zone opened",java.util.Map.of());
