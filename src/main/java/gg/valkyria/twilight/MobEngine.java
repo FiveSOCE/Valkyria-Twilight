@@ -38,8 +38,13 @@ final class MobEngine implements Listener {
             if(players.stream().noneMatch(p->p.getLocation().distanceSquared(e.getLocation())<=despawn*despawn)){e.remove();abilities.remove(e.getUniqueId());it.remove();continue;}
             if(plugin.ring(e.getLocation())!=t.ring())e.teleport(t.origin());
             if(e instanceof Mob mob){
-                Player target=players.stream().filter(p->plugin.ring(p.getLocation())==t.ring()&&p.getLocation().distanceSquared(e.getLocation())<=32*32&&e.hasLineOfSight(p)).min(Comparator.comparingDouble(p->p.getLocation().distanceSquared(e.getLocation()))).orElse(null);
-                if(target!=null&&(mob.getTarget()==null||!mob.getTarget().equals(target)))mob.setTarget(target);
+                Player target=players.stream().filter(p->plugin.ring(p.getLocation())==t.ring()&&p.getLocation().distanceSquared(e.getLocation())<=32*32 ).min(Comparator.comparingDouble(p->p.getLocation().distanceSquared(e.getLocation()))).orElse(null);
+                if(target!=null){
+                    if(mob.getTarget()==null||!mob.getTarget().equals(target))mob.setTarget(target);
+                    mob.getPathfinder().moveTo(target,1.15);
+                    // Guardians lack a native player attack goal; use normal damage events for melee.
+                    if(t.type().equals("guardian")&&e.getLocation().distanceSquared(target.getLocation())<=9&&e.hasLineOfSight(target))abilityHit(t,target,t.stats().damage());
+                }
                 else if(target==null&&mob.getTarget() instanceof Player)mob.setTarget(null);
             }
             abilities.tick(t);
