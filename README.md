@@ -55,7 +55,7 @@ Three horizontal gameplay rings with configurable centre/radii. The floating san
 
 Default pack 6; global cap 250; local caps 30/45/60; attempts every 5s; distances 15–35, despawn 75; elite chances 2/8/20%. Per-ring/elite scaling, custom equipment and permanent potion effects. Normal one roll, elite two rolls by default, final player-attributed hit only; no vanilla equipment drops. Six independent normal/elite tables. Empty/disabled table suppresses corresponding spawn. Default tables contain vanilla starter loot; set custom rates before production. Reward delivery active backpack → inventory → public ground. Rare rewards broadcast, log, count and publish Discord notification.
 
-Factory rows require weight > 0 and min/max = 1. Fresh native issuance per roll, no copied plugin-tagged identities.
+Shift-click an item from your inventory in an administrative loot table, or use Add held item, to open an item snapshot draft. Edit weight, minimum/maximum quantity and rare announcement, then Save reward. The original item is not consumed. Snapshots preserve the complete ItemStack, including custom enchantments and plugin metadata; reward rolls clone the snapshot and apply the configured quantity. Items with unique identifiers or externally stored state may not support safe duplication; use native factories for those when fresh issuance is required. Native factories remain optional and require weight > 0 and min/max = 1.
 
 | factory | Fields | Rings |
 |---|---|---|
@@ -67,7 +67,7 @@ Factory rows require weight > 0 and min/max = 1. Fresh native issuance per roll,
 | crate-key | id | 2–3 |
 | booster | id (channel), multiplier, seconds | 3 |
 
-Example: `{factory: booster, id: xp, multiplier: 2.0, seconds: 1800, weight: 0.1, min: 1, max: 1, rare: true}`. Use actual provider IDs. Rank/perk vouchers excluded from custom item factory. Loot GUI supports native factories via private intercepted chat input, weight/quantity/rarity edits, pagination and toggles. Factory issuance failure is logged, not silently replaced with counterfeit items.
+Example: `{factory: booster, id: xp, multiplier: 2.0, seconds: 1800, weight: 0.1, min: 1, max: 1, rare: true}`. Use actual provider IDs. Rank/perk vouchers excluded from custom item factory. Loot GUI supports item snapshots and optional native factories via private intercepted chat input, weight/quantity/rarity edits, pagination and toggles. Factory issuance failure is logged, not silently replaced with counterfeit items.
 
 ## Portals
 
