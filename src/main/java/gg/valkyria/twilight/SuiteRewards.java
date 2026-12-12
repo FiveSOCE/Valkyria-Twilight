@@ -42,6 +42,11 @@ final class SuiteRewards {
                     Object info=((Optional<?>)invoke(api,"item",new Class<?>[]{String.class},id)).orElseThrow();
                     material=org.bukkit.Material.valueOf(String.valueOf(invoke(info,"material",new Class<?>[]{})));
                 }
+                case "unopened-rune" -> {
+                    positiveLong(row,"level",3);
+                    owner("ValkyriaEnchantments").getClass().getMethod("createUnopenedRune",int.class);
+                    material=org.bukkit.Material.BOOK;
+                }
                 case "rune" -> {
                     int level=(int)positiveLong(row,"level",100);
                     if(!Boolean.TRUE.equals(invoke(owner("ValkyriaEnchantments"),"validTwilightRune",new Class<?>[]{String.class,int.class},id,level)))throw new IllegalArgumentException("Unavailable rune "+id);
@@ -104,6 +109,7 @@ final class SuiteRewards {
             Object result;
             switch(kind){
                 case "custom-item" -> result=invoke(itemsApi(),"issueTwilightReward",new Class<?>[]{org.bukkit.entity.Player.class,String.class},player,id);
+                case "unopened-rune" -> result=invoke(owner("ValkyriaEnchantments"),"createUnopenedRune",new Class<?>[]{int.class},(int)positiveLong(row,"level",3));
                 case "rune" -> result=invoke(owner("ValkyriaEnchantments"),"createTwilightRune",new Class<?>[]{String.class,int.class},id,(int)positiveLong(row,"level",100));
                 case "booster" -> result=invoke(owner("ValkyriaBoosters"),"createTwilightBooster",new Class<?>[]{String.class,double.class,long.class},id,boosterMultiplier(row),positiveLong(row,"seconds",604800));
                 case "money-note" -> result=invoke(owner("ValkyriaWithdraw"),"createTwilightMoneyReward",new Class<?>[]{double.class},(double)positiveLong(row,"value",1_000_000_000_000L));
