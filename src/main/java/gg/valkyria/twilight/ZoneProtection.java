@@ -45,6 +45,7 @@ final class ZoneProtection implements Listener {
     public void blockExplode(BlockExplodeEvent e){if(zone(e.getBlock().getLocation()))e.blockList().clear();}
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
     public void open(InventoryOpenEvent e){if(e.getPlayer() instanceof Player p&&restricted(p)&&e.getInventory().getType()==InventoryType.ENDER_CHEST)e.setCancelled(true);}
+    private boolean twilightMob(Entity entity){return entity.getPersistentDataContainer().has(new org.bukkit.NamespacedKey(plugin,"twilight_mob"),org.bukkit.persistence.PersistentDataType.BYTE);}
     private Entity source(Entity entity){
         if(entity instanceof Projectile projectile){ProjectileSource shooter=projectile.getShooter();if(shooter instanceof Entity s)return s;}
         if(entity instanceof TNTPrimed t&&t.getSource()!=null)return t.getSource();
@@ -55,6 +56,7 @@ final class ZoneProtection implements Listener {
     public void damage(EntityDamageByEntityEvent e){
         Entity attacker=source(e.getDamager()),victim=e.getEntity();
         if(!zone(victim.getLocation())&&!zone(attacker.getLocation()))return;
+        if(twilightMob(attacker)&&!(victim instanceof Player)){e.setCancelled(true);return;}
         int a=plugin.ring(attacker.getLocation()),v=plugin.ring(victim.getLocation());
         if(e.getDamager() instanceof Projectile && plugin.ring(e.getDamager().getLocation())==0){e.setCancelled(true);return;}
         if(a<0||v<0||v==0||a==0){e.setCancelled(true);return;}
@@ -64,7 +66,8 @@ final class ZoneProtection implements Listener {
     }
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
     public void target(EntityTargetLivingEntityEvent e){if(zone(e.getEntity().getLocation())&&e.getTarget()!=null&&
-        (plugin.ring(e.getEntity().getLocation())!=plugin.ring(e.getTarget().getLocation())||plugin.ring(e.getTarget().getLocation())<=0))e.setCancelled(true);}
+        (plugin.ring(e.getEntity().getLocation())!=plugin.ring(e.getTarget().getLocation())||plugin.ring(e.getTarget().getLocation())<=0||
+        (twilightMob(e.getEntity())&&(!(e.getTarget() instanceof Player p)||p.isDead()||p.getGameMode()!=org.bukkit.GameMode.SURVIVAL))))e.setCancelled(true);}
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
     public void move(PlayerMoveEvent e){
         if(!zone(e.getFrom())||e.getTo()==null||bypass(e.getPlayer()))return;
