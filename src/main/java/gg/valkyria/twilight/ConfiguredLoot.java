@@ -25,7 +25,10 @@ final class ConfiguredLoot {
                     if((factory.equals("custom-item")||factory.equals("crate-key"))&&ring<2)throw new IllegalArgumentException("Custom equipment and keys require ring 2 or higher");
                     stack=SuiteRewards.preview(row);
                 }
-                else if(item instanceof ItemStack s)stack=s.clone();
+                else if(item instanceof ItemStack s){
+                    if(s.hasItemMeta()&&s.getItemMeta().getPersistentDataContainer().getKeys().stream().anyMatch(k->k.getNamespace().equals("miraitems")&&k.getKey().startsWith("twilight_")))throw new IllegalArgumentException("Twilight tools require a custom-item factory, not a stored issued item");
+                    stack=s.clone();
+                }
                 else {
                     Material material=Material.matchMaterial(String.valueOf(row.get("material")));
                     if(material==null||material.isAir()||!material.isItem())throw new IllegalArgumentException("Invalid material in "+key);
