@@ -56,6 +56,7 @@ final class ZoneProtection implements Listener {
         Entity attacker=source(e.getDamager()),victim=e.getEntity();
         if(!zone(victim.getLocation())&&!zone(attacker.getLocation()))return;
         int a=plugin.ring(attacker.getLocation()),v=plugin.ring(victim.getLocation());
+        if(e.getDamager() instanceof Projectile && plugin.ring(e.getDamager().getLocation())==0){e.setCancelled(true);return;}
         if(a<0||v<0||v==0||a==0){e.setCancelled(true);return;}
         if(attacker instanceof Player&&victim instanceof Player){
             if(!RingLayout.pvp(a)||!RingLayout.pvp(v)||!plugin.factions().canFight(attacker.getUniqueId(),victim.getUniqueId()))e.setCancelled(true);
@@ -72,7 +73,8 @@ final class ZoneProtection implements Listener {
     }
     @EventHandler(priority=EventPriority.HIGHEST)
     public void pearl(ProjectileLaunchEvent e){
-        if(e.getEntity() instanceof EnderPearl && e.getEntity().getShooter() instanceof Player p && zone(p.getLocation()))e.setCancelled(true);
+        if(e.getEntity().getShooter() instanceof Entity shooter && zone(shooter.getLocation())
+                &&(e.getEntity() instanceof EnderPearl || plugin.ring(shooter.getLocation())==0))e.setCancelled(true);
     }
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
     public void teleport(PlayerTeleportEvent e){
