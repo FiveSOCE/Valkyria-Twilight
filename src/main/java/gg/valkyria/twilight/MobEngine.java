@@ -129,7 +129,7 @@ final class MobEngine implements Listener {
         Entity spawned=loc.getWorld().spawnEntity(loc,entityType,CreatureSpawnEvent.SpawnReason.CUSTOM,entity->{entity.getPersistentDataContainer().set(marker,PersistentDataType.BYTE,(byte)1);if(entity instanceof Zombie zombie)zombie.setAdult();});
         if(!(spawned instanceof LivingEntity e)||!e.isValid()){spawned.remove();return false;}
         e.getPersistentDataContainer().set(marker,PersistentDataType.BYTE,(byte)1);
-        set(e,Attribute.MAX_HEALTH,stats.health());
+        set(e,Attribute.MAX_HEALTH,Math.min(1024,stats.health()));
         set(e,Attribute.ATTACK_DAMAGE,stats.damage());
         set(e,Attribute.MOVEMENT_SPEED,stats.speed());
         var max=e.getAttribute(Attribute.MAX_HEALTH);
@@ -141,13 +141,17 @@ final class MobEngine implements Listener {
     }
     private void set(LivingEntity e,Attribute a,double value){var attr=e.getAttribute(a);if(attr!=null)attr.setBaseValue(value);}
     private void name(Tracked t){
-        String type=t.type();t.entity().customName(Component.text((t.elite()?"✦ ELITE ":"")+"Twilight "+Character.toUpperCase(type.charAt(0))+type.substring(1)+" | "+(int)Math.ceil(t.entity().getHealth())+" HP"));
+        String type=t.type();t.entity().customName(Component.text((t.elite()?"✦ ELITE ":"")+"Twilight "+Character.toUpperCase(type.charAt(0))+type.substring(1)+" | "+(int)Math.ceil(t.entity().getHealth()*t.stats().health()/t.entity().getAttribute(Attribute.MAX_HEALTH).getValue())+" HP"));
     }
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
     public void damage(EntityDamageEvent e){
         var t=active.get(e.getEntity().getUniqueId());if(t==null)return;
         if(e.getCause()==EntityDamageEvent.DamageCause.FIRE_TICK||e.getCause()==EntityDamageEvent.DamageCause.FIRE)e.setCancelled(true);
-        else Bukkit.getScheduler().runTask(plugin,()->{if(t.entity().isValid()&&!t.entity().isDead())name(t);});
+        else {
+            var max=t.entity().getAttribute(Attribute.MAX_HEALTH);
+            if(max!=null&&max.getValue()<t.stats().health())e.setDamage(e.getDamage()*max.getValue()/t.stats().health());
+            Bukkit.getScheduler().runTask(plugin,()->{if(t.entity().isValid()&&!t.entity().isDead())name(t);});
+        }
     }
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
     public void assist(EntityDamageByEntityEvent e){
