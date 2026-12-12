@@ -8,6 +8,8 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class TwilightPlugin extends JavaPlugin {
     private RingLayout layout;
     private MobEngine mobs;
+    private boolean lootReady;
+    private String lootProblem="Awaiting reward providers";
     private TravelService travel;
     private PortalService portals;
     private AdminMenus menus;
@@ -25,11 +27,11 @@ public final class TwilightPlugin extends JavaPlugin {
     boolean accessOpen(){return getConfig().getBoolean("enabled",false)&&getConfig().getBoolean("production.live-tests-approved",false)&&requiredReady();}
     boolean requiredReady(){
         var tag=getServer().getPluginManager().getPlugin("ValkyriaCombatTag");
-        return core!=null&&core.ready()&&combat.ready()&&factions.ready()&&factions.worldExcluded(getConfig().getString("world"))&&backpacks!=null&&backpacks.ready()&&statistics!=null&&statistics.ready()&&tag instanceof JavaPlugin jp&&tag.isEnabled()&&jp.getConfig().getBoolean("combat-logging.enabled",false)&&travel!=null&&travel.exit()!=null&&travel.location("entry.location")!=null&&ring(travel.location("entry.location"))==0;
+        return lootReady&&core!=null&&core.ready()&&combat.ready()&&factions.ready()&&factions.worldExcluded(getConfig().getString("world"))&&backpacks!=null&&backpacks.ready()&&statistics!=null&&statistics.ready()&&tag instanceof JavaPlugin jp&&tag.isEnabled()&&jp.getConfig().getBoolean("combat-logging.enabled",false)&&travel!=null&&travel.exit()!=null&&travel.location("entry.location")!=null&&ring(travel.location("entry.location"))==0;
     }
-    boolean travelOpen(){return accessOpen()||getConfig().getBoolean("development.travel-testing",false);}
-    boolean mobOpen(){return accessOpen()||getConfig().getBoolean("development.mob-testing",false);}
-    boolean canEnter(org.bukkit.entity.Player p){return accessOpen()||(getConfig().getBoolean("development.travel-testing",false)&&p.hasPermission("valkyriatwilight.bypass"));}
+    boolean travelOpen(){return lootReady&&(accessOpen()||getConfig().getBoolean("development.travel-testing",false));}
+    boolean mobOpen(){return lootReady&&(accessOpen()||getConfig().getBoolean("development.mob-testing",false));}
+    boolean canEnter(org.bukkit.entity.Player p){return lootReady&&(accessOpen()||(getConfig().getBoolean("development.travel-testing",false)&&p.hasPermission("valkyriatwilight.bypass")));}
     void rareReward(org.bukkit.entity.Player player,org.bukkit.inventory.ItemStack item,int ring,boolean elite){
         statistics.record(player,java.util.Map.of("rare_rewards",1L));
         String reward=item.getAmount()+"x "+item.getType().name().toLowerCase(java.util.Locale.ROOT).replace('_',' ');
@@ -72,18 +74,25 @@ public final class TwilightPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(portals,this);
         getServer().getPluginManager().registerEvents(new ZoneProtection(this), this);
         getServer().getScheduler().runTaskTimer(this,portals::tick,20L,20L);
-        try {
-            var loot=new ConfiguredLoot(getConfig().getConfigurationSection("loot"));
-            mobs=new MobEngine(this,loot,new RewardDelivery(backpacks));
-            getServer().getPluginManager().registerEvents(mobs,this);
-            long interval=20L;
-            getServer().getScheduler().runTaskTimer(this,mobs::tick,interval,interval);
-        } catch(RuntimeException e){
-            getLogger().severe("Invalid mob/loot configuration: "+e.getMessage());
-            getServer().getPluginManager().disablePlugin(this);return;
-        }
+        // Defer provider-dependent validation until all plugins have enabled.
+        mobs=new MobEngine(this,new ConfiguredLoot(null),new RewardDelivery(backpacks));
+        getServer().getPluginManager().registerEvents(mobs,this);
+        getServer().getScheduler().runTaskTimer(this,mobs::tick,20L,20L);
+        getServer().getScheduler().runTask(this,()->{
+            if(!validateLootProviders())getLogger().severe("Twilight remains closed: "+lootProblem+"; use /vtz debug and /vtz reload after fixing providers.");
+            else getLogger().info("Twilight reward providers validated.");
+        });
         registerSeasonEvents();
         getLogger().info("Twilight loaded. Public entry "+(accessOpen()?"enabled":"closed; configure map and complete staging approval before opening")+".");
+    }
+    private boolean validateLootProviders(){
+        try{
+            validateMobs();
+            mobs.replaceLoot(new ConfiguredLoot(getConfig().getConfigurationSection("loot")));
+            lootReady=true;lootProblem="";return true;
+        }catch(RuntimeException ex){
+            lootReady=false;lootProblem=String.valueOf(ex.getMessage());mobs.clear();return false;
+        }
     }
     public boolean isTwilightLogoutWorld(Location at){return inWorld(at);}
     public boolean twilightLogoutReady(){return backpacks!=null&&backpacks.ready()&&statistics!=null&&statistics.ready()&&travel.exit()!=null;}
@@ -137,7 +146,7 @@ public final class TwilightPlugin extends JavaPlugin {
             var next=new ConfiguredLoot(getConfig().getConfigurationSection("loot"));
             validateMobs();
             saveConfig();
-            if(key.startsWith("loot."))mobs.replaceLoot(next);
+            if(key.startsWith("loot.")){mobs.replaceLoot(next);lootReady=true;lootProblem="";}
         }catch(RuntimeException e){getConfig().set(key,previous);throw e;}
     }
     private static java.util.Map<String,Object> presetReward(String factory,String id,String field,Object value,double weight){
@@ -190,7 +199,7 @@ public final class TwilightPlugin extends JavaPlugin {
             java.nio.file.Files.copy(new java.io.File(getDataFolder(),"config.yml").toPath(),new java.io.File(getDataFolder(),"config-before-loot-"+System.currentTimeMillis()+".yml").toPath());
             changes.forEach(config::set);
             var next=new ConfiguredLoot(config.getConfigurationSection("loot"));
-            saveConfig();mobs.replaceLoot(next);
+            saveConfig();mobs.replaceLoot(next);lootReady=true;lootProblem="";
             sender.sendMessage("Loot import complete. Existing entries and other settings preserved.");
         }catch(Exception ex){
             try{config.loadFromString(previous);}catch(Exception recovery){ex.addSuppressed(recovery);}
@@ -221,7 +230,7 @@ public final class TwilightPlugin extends JavaPlugin {
             getConfig().set("enabled",false);
             validateMobs();
             var next=new ConfiguredLoot(getConfig().getConfigurationSection("loot"));
-            loadLayout();travel.close();mobs.replaceLoot(next);portals.invalidateLayout();saveConfig();
+            loadLayout();travel.close();mobs.replaceLoot(next);lootReady=true;lootProblem="";portals.invalidateLayout();saveConfig();
         }catch(RuntimeException ex){
             try{getConfig().loadFromString(previous);loadLayout();}catch(org.bukkit.configuration.InvalidConfigurationException impossible){throw new IllegalStateException(impossible);}
             throw ex;
@@ -365,6 +374,7 @@ public final class TwilightPlugin extends JavaPlugin {
             if(action.equals("enable")){
                 if(!(sender instanceof org.bukkit.command.ConsoleCommandSender)){sender.sendMessage(message("twilight-plugin-5","Console only."));return true;}
                 if(!getConfig().getBoolean("production.live-tests-approved",false)){sender.sendMessage(message("twilight-plugin-6","Production tests must be approved in configuration first."));return true;}
+                if(!validateLootProviders()){sender.sendMessage("Opening blocked: "+lootProblem);return true;}
                 var spawn=travel.location("entry.location");var exit=travel.exit();
                 if(!factions.worldExcluded(getConfig().getString("world"))){sender.sendMessage("Opening blocked: add the Twilight world to ValkyriaFactions excluded-worlds and reload Factions.");return true;}
                 if(!requiredReady()||spawn==null||ring(spawn)!=0||exit==null||inWorld(exit)){sender.sendMessage(message("twilight-plugin-7","Opening blocked: required services or entry/exit configuration unavailable."));return true;}
@@ -377,7 +387,7 @@ public final class TwilightPlugin extends JavaPlugin {
             if(action.equals("killmobs")){mobs.clear();sender.sendMessage(message("twilight-plugin-10","Tracked mobs removed."));return true;}
             if(action.equals("rotateportals")){sender.sendMessage(portals.rotate()?"Portals relocated.":"No complete set of safe loaded locations found.");return true;}
             if(action.equals("portals")){if(sender instanceof org.bukkit.entity.Player p)menus.portals(p);else portals.list(sender);return true;}
-            if(action.equals("debug")){sender.sendMessage("CombatTag="+combat.ready()+" Factions="+factions.ready()+" Backpacks="+backpacks.ready()+" Portals="+portals.count()+" Mobs="+mobs.count());return true;}
+            if(action.equals("debug")){sender.sendMessage("LootReady="+lootReady+" "+lootProblem+" CombatTag="+combat.ready()+" Factions="+factions.ready()+" Backpacks="+backpacks.ready()+" Portals="+portals.count()+" Mobs="+mobs.count());return true;}
             if(action.equals("loot")&&sender instanceof org.bukkit.entity.Player p){menus.loot(p,true);return true;}
             if(action.equals("mobs")&&sender instanceof org.bukkit.entity.Player p){menus.mobs(p);return true;}
             if(sender instanceof org.bukkit.entity.Player player){
