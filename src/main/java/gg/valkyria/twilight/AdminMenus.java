@@ -65,7 +65,7 @@ final class AdminMenus implements Listener {
         button(m,52,Material.PAPER,"Next page",List.of(),"next");
         if(edit){
             button(m,49,Material.NETHER_STAR,"Add native reward",List.of("Configure a reward factory"),"factory");
-            button(m,48,Material.LIME_DYE,"Add held item",List.of("Copies item from main hand; does not consume it."),"add");
+            button(m,48,Material.LIME_DYE,"Add held item",List.of("Copies main hand with all metadata.","Or shift-click any item in your inventory."),"add");
             button(m,50,Material.LEVER,"Toggle table",List.of(plugin.getConfig().getBoolean(key+".enabled",true)?"Enabled":"Disabled"),"toggle");
         }
         p.openInventory(m.getInventory());
@@ -81,11 +81,17 @@ final class AdminMenus implements Listener {
         }
         button(m,26,Material.ARROW,"Back",List.of(),"back");p.openInventory(m.getInventory());
     }
+    private void snapshotDraft(Player p,Menu m,ItemStack original){
+        if(original==null||original.getType().isAir())return;
+        ItemStack copy=original.clone();
+        var row=new LinkedHashMap<String,Object>();row.put("item",copy);row.put("weight",1.0);row.put("min",copy.getAmount());row.put("max",copy.getAmount());
+        var draft=new FactoryDraft(m.ring(),m.elite(),row,"");drafts.put(p.getUniqueId(),draft);factoryEdit(p,draft);
+    }
     private void factoryEdit(Player p,FactoryDraft draft){
-        var row=draft.row();String kind=(String)row.get("factory");
+        var row=draft.row();boolean snapshot=row.get("item") instanceof ItemStack;String kind=snapshot?"Item snapshot":(String)row.get("factory");
         Menu m=menu("factory-edit",draft.ring(),draft.elite(),0,"",true,27,"Twilight | "+kind);
         int slot=0;
-        var fields=new ArrayList<String>();if(!Set.of("money-note","xp-voucher").contains(kind))fields.add("id");
+        var fields=new ArrayList<String>();if(snapshot){fields.add("min");fields.add("max");m.getInventory().setItem(13,((ItemStack)row.get("item")).clone());}else if(!Set.of("money-note","xp-voucher").contains(kind))fields.add("id");
         if(kind.equals("spawner"))fields.add("spawner-stack");
         if(kind.equals("rune"))fields.add("level");
         if(Set.of("money-note","xp-voucher").contains(kind))fields.add("value");
@@ -206,7 +212,15 @@ final class AdminMenus implements Listener {
         e.setCancelled(true);
         if(!(e.getWhoClicked() instanceof Player p))return;
         if(m.edit()&&!p.hasPermission("valkyriatwilight.admin")){p.closeInventory();return;}
-        if(e.getRawSlot()<0||e.getRawSlot()>=m.getInventory().getSize())return;
+        if(e.getRawSlot()<0)return;
+        if(e.getRawSlot()>=m.getInventory().getSize()){
+            if(m.edit()&&m.type().equals("entries")&&e.isShiftClick()&&e.getClickedInventory()==p.getInventory()){
+                ItemStack item=e.getCurrentItem();if(item!=null&&!item.getType().isAir()){
+                    ItemStack copy=item.clone();Bukkit.getScheduler().runTask(plugin,()->{if(p.isOnline()&&p.hasPermission("valkyriatwilight.admin")&&p.getOpenInventory().getTopInventory().getHolder()==m)snapshotDraft(p,m,copy);});
+                }
+            }
+            return;
+        }
         String action=m.actions().get(e.getRawSlot());if(action==null)return;
         String[] parts=action.split(":");
         try{
@@ -223,9 +237,7 @@ final class AdminMenus implements Listener {
                         case "add" -> {
                             if(!m.edit())return;
                             ItemStack held=p.getInventory().getItemInMainHand();if(held.getType().isAir()){p.sendMessage(plugin.message("admin-menus-1","Hold a reward item first."));return;}
-                            var rows=entries(key);var row=new LinkedHashMap<String,Object>();ItemStack copy=held.clone();copy.setAmount(1);
-                            row.put("item",copy);row.put("weight",1.0);row.put("min",1);row.put("max",1);rows.add(row);
-                            plugin.editConfig(key+".entries",rows);plugin.core().audit("LOOT_EDIT",p,key,"Loot table modified",Map.of());tableMenu(p,m.ring(),m.elite(),m.page(),true);
+                            snapshotDraft(p,m,held);
                         }
                         case "toggle" -> {if(m.edit()){plugin.editConfig(key+".enabled",!plugin.getConfig().getBoolean(key+".enabled",true));tableMenu(p,m.ring(),m.elite(),m.page(),true);}}
                     }
@@ -272,11 +284,11 @@ final class AdminMenus implements Listener {
                 }
                 case "factory-edit" -> {
                     var draft=drafts.get(p.getUniqueId());if(draft==null)return;
-                    if(action.equals("back")){drafts.remove(p.getUniqueId());factoryMenu(p,m.ring(),m.elite());return;}
+                    if(action.equals("back")){drafts.remove(p.getUniqueId());if(draft.row().containsKey("item"))tableMenu(p,m.ring(),m.elite(),0,true);else factoryMenu(p,m.ring(),m.elite());return;}
                     if(action.equals("rare")){draft.row().put("rare",!Boolean.TRUE.equals(draft.row().get("rare")));factoryEdit(p,draft);return;}
                     if(action.equals("save")){
                         String key=table(draft.ring(),draft.elite());var rows=entries(key);rows.add(new LinkedHashMap<>(draft.row()));
-                        plugin.editConfig(key+".entries",rows);plugin.core().audit("LOOT_FACTORY_ADD",p,key,"Native reward added",Map.of("factory",String.valueOf(draft.row().get("factory"))));
+                        plugin.editConfig(key+".entries",rows);plugin.core().audit("LOOT_EDIT",p,key,"Reward added",Map.of("kind",String.valueOf(draft.row().getOrDefault("factory","item-snapshot"))));
                         drafts.remove(p.getUniqueId());tableMenu(p,m.ring(),m.elite(),0,true);return;
                     }
                     if(parts[0].equals("field")){
