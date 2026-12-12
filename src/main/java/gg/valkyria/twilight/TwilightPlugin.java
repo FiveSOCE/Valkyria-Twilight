@@ -140,6 +140,62 @@ public final class TwilightPlugin extends JavaPlugin {
             if(key.startsWith("loot."))mobs.replaceLoot(next);
         }catch(RuntimeException e){getConfig().set(key,previous);throw e;}
     }
+    private static java.util.Map<String,Object> presetReward(String factory,String id,String field,Object value,double weight){
+        var row=new java.util.LinkedHashMap<String,Object>();row.put("factory",factory);
+        if(id!=null)row.put("id",id);if(field!=null)row.put(field,value);
+        row.put("weight",weight);row.put("min",1);row.put("max",1);row.put("rare",true);return row;
+    }
+    private static String rewardIdentity(java.util.Map<?,?> row){
+        if(row.containsKey("factory"))return java.util.List.of("factory","id","level","value","spawner-stack","multiplier","seconds").stream().map(k->String.valueOf(row.get(k))).collect(java.util.stream.Collectors.joining("|"));
+        if(row.containsKey("material"))return "material:"+row.get("material");
+        return null;
+    }
+    private void importLoot(org.bukkit.command.CommandSender sender,boolean apply){
+        if(!emptyAndClosed())throw new IllegalStateException("Close and evacuate Twilight first.");
+        var config=getConfig();var defaults=config.getDefaults();
+        if(defaults==null)throw new IllegalStateException("Bundled loot defaults unavailable");
+        var changes=new java.util.LinkedHashMap<String,java.util.List<java.util.Map<?,?>>>();
+        var skipped=new java.util.LinkedHashSet<String>();int added=0;
+        for(int ring=1;ring<=3;ring++)for(String type:java.util.List.of("normal","elite")){
+            String key="loot."+ring+"."+type+".entries";
+            var current=new java.util.ArrayList<java.util.Map<?,?>>(config.getMapList(key));
+            var candidates=new java.util.ArrayList<java.util.Map<?,?>>(defaults.getMapList(key));
+            double bonus=type.equals("elite")?2:1;
+            for(int level=1;level<=ring;level++)candidates.add(presetReward("unopened-rune",null,"level",level,(level==ring?1.2:2.0)*bonus));
+            for(long amount:new long[]{ring==1?1000:ring==2?5000:25000,ring==1?5000:ring==2?25000:100000})candidates.add(presetReward("money-note",null,"value",amount,(amount<=5000?2:0.8)*bonus));
+            for(long amount:new long[]{ring==1?5:ring==2?10:25,ring==1?10:ring==2?25:50})candidates.add(presetReward("xp-voucher",null,"value",amount,1.2*bonus));
+            String[] spawners=ring==1?new String[]{"ZOMBIE","SKELETON","SPIDER"}:ring==2?new String[]{"BLAZE","CREEPER","ENDERMAN"}:new String[]{"IRON_GOLEM","PIG_ZOMBIE","BLAZE"};
+            for(String id:spawners)candidates.add(presetReward("spawner",id.equals("PIG_ZOMBIE")?"ZOMBIFIED_PIGLIN":id,"spawner-stack",1,0.3*bonus));
+            if(ring>=2)for(String id:ring==2?new String[]{"gladius","blessed"}:new String[]{"gladius","blessed","kyrie"})candidates.add(presetReward("crate-key",id,null,null,(id.equals("gladius")?0.4:id.equals("blessed")?0.15:0.04)*bonus));
+            if(ring==3)for(String id:java.util.List.of("xp","mob_drops","shop_sell","spawner_rate","crate_chance")){
+                var row=presetReward("booster",id,"multiplier",1.5,0.15*bonus);row.put("seconds",1800);candidates.add(row);
+            }
+            var identities=new java.util.HashSet<String>();for(var row:current){String id=rewardIdentity(row);if(id!=null)identities.add(id);}
+            int before=current.size();
+            for(var row:candidates){
+                String id=rewardIdentity(row);if(id==null||identities.contains(id))continue;
+                try{if(row.containsKey("factory"))SuiteRewards.preview(row);else{var material=org.bukkit.Material.matchMaterial(String.valueOf(row.get("material")));if(material==null||!material.isItem()||material.isAir()||((Number)row.get("max")).intValue()>material.getMaxStackSize())throw new IllegalArgumentException("invalid material or quantity");}}
+                catch(RuntimeException ex){skipped.add(String.valueOf(row.get("factory"))+" "+String.valueOf(row.get("id"))+" "+String.valueOf(row.get("level"))+": "+ex.getMessage());continue;}
+                current.add(row);identities.add(id);
+            }
+            changes.put(key,current);added+=current.size()-before;
+            sender.sendMessage(key+": "+before+" -> "+current.size()+" entries");
+        }
+        sender.sendMessage("New entries: "+added+"; unavailable reward variants: "+skipped.size());
+        skipped.forEach(sender::sendMessage);
+        if(!apply){sender.sendMessage("Preview only. Use /vtz importloot confirm to append these rewards.");return;}
+        String previous=config.saveToString();
+        try{
+            java.nio.file.Files.copy(new java.io.File(getDataFolder(),"config.yml").toPath(),new java.io.File(getDataFolder(),"config-before-loot-"+System.currentTimeMillis()+".yml").toPath());
+            changes.forEach(config::set);
+            var next=new ConfiguredLoot(config.getConfigurationSection("loot"));
+            saveConfig();mobs.replaceLoot(next);
+            sender.sendMessage("Loot import complete. Existing entries and other settings preserved.");
+        }catch(Exception ex){
+            try{config.loadFromString(previous);}catch(Exception recovery){ex.addSuppressed(recovery);}
+            throw new IllegalStateException("Loot import failed: "+ex.getMessage(),ex);
+        }
+    }
     private void validateMobs(){
         var root=getConfig().getConfigurationSection("mobs");if(root==null)throw new IllegalArgumentException("Missing mobs");
         for(String key:root.getKeys(false)){
@@ -302,6 +358,7 @@ public final class TwilightPlugin extends JavaPlugin {
                 try{selectWorld(world);core.audit("WORLD_SELECTED",sender,world.getName(),"Twilight world selected",java.util.Map.of());sender.sendMessage("Twilight world: "+world.getName()+". Set centre, sanctuary and exit before opening.");}
                 catch(java.io.IOException|RuntimeException ex){sender.sendMessage("World selection rejected: "+ex.getMessage());}return true;
             }
+            if(action.equals("importloot")){if(args.length!=2||!java.util.Set.of("preview","confirm").contains(args[1].toLowerCase(java.util.Locale.ROOT))){sender.sendMessage("/vtz importloot <preview|confirm>");return true;}try{importLoot(sender,args[1].equalsIgnoreCase("confirm"));}catch(RuntimeException ex){sender.sendMessage(ex.getMessage());}return true;}
             if(action.equals("reload")){try{reloadClosed();sender.sendMessage(message("twilight-plugin-4","Twilight configuration reloaded; zone remains closed."));}catch(RuntimeException ex){sender.sendMessage("Reload rejected: "+ex.getMessage());}return true;}
             if(action.equals("rings")&&sender instanceof org.bukkit.entity.Player p){menus.rings(p);return true;}
             if(action.equals("enable")){
