@@ -48,12 +48,22 @@ final class PlayerRestrictions implements Listener {
     }
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
     public void drop(PlayerMoveEvent e){
-        if(e instanceof PlayerTeleportEvent||e.getTo()==null)return;
+        if(e.getTo()==null)return;
         UUID id=e.getPlayer().getUniqueId();
-        if(plugin.ring(e.getFrom())==0&&plugin.ring(e.getTo())==1&&!e.getPlayer().isOnGround())dropping.add(id);
-        else if(plugin.ring(e.getTo())!=1||e.getPlayer().isOnGround())dropping.remove(id);
+        if(e instanceof PlayerTeleportEvent){dropping.remove(id);return;}
+        int from=plugin.ring(e.getFrom()),to=plugin.ring(e.getTo());
+        if(from==0&&to==1)dropping.add(id);
+        else if(to!=1)dropping.remove(id);
+        // Ground state during move events can precede the landing damage event.
+        // Expire unused protection on the next tick, after landing is processed.
+        if(to==1&&dropping.contains(id)&&e.getPlayer().isOnGround()){
+            Bukkit.getScheduler().runTask(plugin,()->{
+                if(e.getPlayer().isOnGround())dropping.remove(id);
+            });
+        }
     }
     @EventHandler public void quit(PlayerQuitEvent e){dropping.remove(e.getPlayer().getUniqueId());}
+    @EventHandler public void death(org.bukkit.event.entity.PlayerDeathEvent e){dropping.remove(e.getEntity().getUniqueId());}
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
     public void sanctuary(EntityDamageEvent e){
         if(e.getEntity() instanceof Player player){if(plugin.ring(player.getLocation())==0)e.setCancelled(true);else if(e.getCause()==EntityDamageEvent.DamageCause.FALL&&plugin.ring(player.getLocation())==1&&dropping.remove(player.getUniqueId()))e.setCancelled(true);}
