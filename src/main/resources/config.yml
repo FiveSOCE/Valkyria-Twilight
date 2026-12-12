@@ -26,92 +26,343 @@ portals:
   structure-scan-radius: 3
   structure-materials: [CHISELED_STONE_BRICKS, STONE_BRICKS, POLISHED_ANDESITE, QUARTZ_BLOCK]
 spawning:
-  global-cap: 250
-  pack-size: 6
+  global-cap: 150
+  pack-size: 4
   assist-radius: 12
   interval-seconds: 5
-  local-caps: [30, 45, 60]
+  local-caps: [24, 24, 30]
   elite-chances: [0.02, 0.08, 0.20]
-  min-distance: 15
-  max-distance: 35
+  min-distance: 9
+  max-distance: 28
   despawn-distance: 75
   allow-afk: true
 rings:
   1: {health: 1, damage: 1, speed: 1, xp: 1}
-  2: {health: 1.5, damage: 1.25, speed: 1.05, xp: 1.5}
-  3: {health: 3, damage: 2.5, speed: 1.15, xp: 4}
+  2: {health: 4, damage: 1.25, speed: 1.05, xp: 1.5}
+  3: {health: 10, damage: 2.5, speed: 1.15, xp: 4}
 elite: {health: 2, damage: 1.75, speed: 1.15, xp: 2.75, loot-rolls: 2, ability-strength: 1.5, cooldown: 0.8}
 mobs:
-  warrior: {entity: ZOMBIE, min-ring: 1, health: 160, damage: 6, speed: 0.23, xp: 35, cooldown: 20, weakness-seconds: 3}
-  archer: {entity: SKELETON, min-ring: 1, health: 120, damage: 5, speed: 0.25, xp: 20, cooldown: 15, arrows: 5}
-  assassin: {entity: WITHER_SKELETON, min-ring: 2, health: 150, damage: 9, speed: 0.35, xp: 30, cooldown: 15, strike-multiplier: 1.25}
-  guardian: {entity: IRON_GOLEM, min-ring: 2, health: 300, damage: 10, speed: 0.18, xp: 40, cooldown: 20, radius: 4, slam-damage: 6, knockback: 1}
-  priest: {entity: WITCH, min-ring: 3, health: 160, damage: 4, speed: 0.23, xp: 35, cooldown: 20, radius: 5, heal-fraction: 0.05}
-  sorcerer: {entity: EVOKER, min-ring: 3, health: 200, damage: 8, speed: 0.23, xp: 40, cooldown: 15, radius: 3, blast-damage: 8, warning-seconds: 2}
-  stalker: {entity: HUSK, min-ring: 1, health: 100, damage: 5, speed: 0.32, xp: 15, cooldown: 15, radius: 3, slow-seconds: 3}
-  berserker: {entity: PIGLIN_BRUTE, min-ring: 3, health: 300, damage: 12, speed: 0.28, xp: 50, rage-threshold: 0.2, rage-damage: 0.15, rage-speed: 0.15}
+  warrior: {entity: ZOMBIE, min-ring: 1, health: 60, damage: 6, speed: 0.23, xp: 35, cooldown: 20, weakness-seconds: 3}
+  archer: {entity: SKELETON, min-ring: 1, health: 45, damage: 5, speed: 0.25, xp: 20, cooldown: 15, arrows: 5}
+  assassin: {entity: WITHER_SKELETON, min-ring: 2, health: 70, damage: 9, speed: 0.35, xp: 30, cooldown: 15, strike-multiplier: 1.25}
+  guardian: {entity: IRON_GOLEM, min-ring: 2, health: 100, damage: 10, speed: 0.18, xp: 40, cooldown: 20, radius: 4, slam-damage: 6, knockback: 1}
+  priest: {entity: WITCH, min-ring: 3, health: 60, damage: 4, speed: 0.23, xp: 35, cooldown: 20, radius: 5, heal-fraction: 0.05}
+  sorcerer: {entity: EVOKER, min-ring: 3, health: 75, damage: 8, speed: 0.23, xp: 40, cooldown: 15, radius: 3, blast-damage: 8, warning-seconds: 2}
+  stalker: {entity: HUSK, min-ring: 1, health: 40, damage: 5, speed: 0.32, xp: 15, cooldown: 15, radius: 3, slow-seconds: 3}
+  berserker: {entity: PIGLIN_BRUTE, min-ring: 3, health: 100, damage: 12, speed: 0.28, xp: 50, rage-threshold: 0.2, rage-damage: 0.15, rage-speed: 0.15}
 
-# Starter vanilla rewards only; signed custom rewards must be added via suite APIs.
+# Expanded starter loot; all tables editable using /vtz loot.
 loot:
   '1':
     normal:
       enabled: true
       entries:
-        - {material: IRON_INGOT, weight: 40, min: 1, max: 2}
-        - {material: GOLD_INGOT, weight: 30, min: 1, max: 2}
-        - {material: DIAMOND, weight: 15, min: 1, max: 1}
-        - {material: EMERALD, weight: 10, min: 1, max: 1}
-        - {material: GOLDEN_APPLE, weight: 5, min: 1, max: 1}
+        - {material: IRON_INGOT, weight: 18, min: 2, max: 8}
+        - {material: GOLD_INGOT, weight: 12, min: 2, max: 6}
+        - {material: DIAMOND, weight: 7, min: 1, max: 3}
+        - {material: EMERALD, weight: 7, min: 1, max: 4}
+        - {material: GOLDEN_APPLE, weight: 8, min: 1, max: 3}
+        - {material: EXPERIENCE_BOTTLE, weight: 12, min: 4, max: 16}
+        - {material: TNT, weight: 10, min: 4, max: 12}
+        - {material: OBSIDIAN, weight: 10, min: 4, max: 16}
+        - {material: COOKED_BEEF, weight: 8, min: 4, max: 12}
+        - {material: ENDER_PEARL, weight: 6, min: 1, max: 4}
+        - {material: ARROW, weight: 8, min: 8, max: 24}
+        - {material: REDSTONE, weight: 6, min: 8, max: 24}
+        - {material: LAPIS_LAZULI, weight: 5, min: 4, max: 16}
+        - {material: GUNPOWDER, weight: 8, min: 4, max: 16}
+        - {material: BLAZE_ROD, weight: 4, min: 1, max: 4}
+        - {material: NETHER_WART, weight: 4, min: 2, max: 8}
+        - {material: BOOK, weight: 4, min: 1, max: 4}
+        - {material: STRING, weight: 4, min: 4, max: 12}
+        - {material: LEATHER, weight: 4, min: 2, max: 8}
+        - {material: GLISTERING_MELON_SLICE, weight: 3, min: 1, max: 4}
+        - {material: GLOWSTONE_DUST, weight: 4, min: 2, max: 8}
+        - {material: SUGAR, weight: 3, min: 2, max: 8}
+        - {material: MAGMA_CREAM, weight: 3, min: 1, max: 4}
+        - {material: GHAST_TEAR, weight: 1, min: 1, max: 2}
+        - {material: DIAMOND_SWORD, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_HELMET, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_CHESTPLATE, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_LEGGINGS, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_BOOTS, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_AXE, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_PICKAXE, weight: 1, min: 1, max: 1}
+        - {material: BOW, weight: 1, min: 1, max: 1}
+        - {material: SHULKER_SHELL, weight: 1, min: 1, max: 2}
+        - {material: ENCHANTED_GOLDEN_APPLE, weight: 0.15, min: 1, max: 1, rare: true}
+        - {material: NETHERITE_SCRAP, weight: 0.2, min: 1, max: 1, rare: true}
     elite:
       enabled: true
       entries:
-        - {material: IRON_INGOT, weight: 40, min: 1, max: 2}
-        - {material: GOLD_INGOT, weight: 30, min: 1, max: 2}
-        - {material: DIAMOND, weight: 15, min: 1, max: 1}
-        - {material: EMERALD, weight: 10, min: 1, max: 1}
-        - {material: GOLDEN_APPLE, weight: 5, min: 1, max: 1}
+        - {material: IRON_INGOT, weight: 18, min: 2, max: 16}
+        - {material: GOLD_INGOT, weight: 12, min: 2, max: 12}
+        - {material: DIAMOND, weight: 7, min: 1, max: 6}
+        - {material: EMERALD, weight: 7, min: 1, max: 8}
+        - {material: GOLDEN_APPLE, weight: 8, min: 1, max: 6}
+        - {material: EXPERIENCE_BOTTLE, weight: 12, min: 4, max: 32}
+        - {material: TNT, weight: 10, min: 4, max: 24}
+        - {material: OBSIDIAN, weight: 10, min: 4, max: 32}
+        - {material: COOKED_BEEF, weight: 8, min: 4, max: 24}
+        - {material: ENDER_PEARL, weight: 6, min: 1, max: 8}
+        - {material: ARROW, weight: 8, min: 8, max: 48}
+        - {material: REDSTONE, weight: 6, min: 8, max: 48}
+        - {material: LAPIS_LAZULI, weight: 5, min: 4, max: 32}
+        - {material: GUNPOWDER, weight: 8, min: 4, max: 32}
+        - {material: BLAZE_ROD, weight: 4, min: 1, max: 8}
+        - {material: NETHER_WART, weight: 4, min: 2, max: 16}
+        - {material: BOOK, weight: 4, min: 1, max: 8}
+        - {material: STRING, weight: 4, min: 4, max: 24}
+        - {material: LEATHER, weight: 4, min: 2, max: 16}
+        - {material: GLISTERING_MELON_SLICE, weight: 3, min: 1, max: 8}
+        - {material: GLOWSTONE_DUST, weight: 4, min: 2, max: 16}
+        - {material: SUGAR, weight: 3, min: 2, max: 16}
+        - {material: MAGMA_CREAM, weight: 3, min: 1, max: 8}
+        - {material: GHAST_TEAR, weight: 1, min: 1, max: 4}
+        - {material: DIAMOND_SWORD, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_HELMET, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_CHESTPLATE, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_LEGGINGS, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_BOOTS, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_AXE, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_PICKAXE, weight: 1, min: 1, max: 1}
+        - {material: BOW, weight: 1, min: 1, max: 1}
+        - {material: SHULKER_SHELL, weight: 1, min: 1, max: 4}
+        - {material: ENCHANTED_GOLDEN_APPLE, weight: 0.375, min: 1, max: 1, rare: true}
+        - {material: NETHERITE_SCRAP, weight: 0.5, min: 1, max: 1, rare: true}
+        - {material: CRYING_OBSIDIAN, weight: 5, min: 4, max: 24}
+        - {material: ANCIENT_DEBRIS, weight: 2, min: 1, max: 4, rare: true}
+        - {material: TOTEM_OF_UNDYING, weight: 1.25, min: 1, max: 1, rare: true}
+        - {material: END_CRYSTAL, weight: 1, min: 1, max: 4, rare: true}
+        - {material: NETHERITE_INGOT, weight: 0.375, min: 1, max: 1, rare: true}
+        - {material: SHULKER_BOX, weight: 2, min: 1, max: 1, rare: true}
+        - {material: DIAMOND_BLOCK, weight: 2, min: 1, max: 4}
+        - {material: GOLD_BLOCK, weight: 3, min: 1, max: 6}
+        - {material: IRON_BLOCK, weight: 4, min: 1, max: 8}
+        - {material: EMERALD_BLOCK, weight: 2, min: 1, max: 4}
+        - {material: SPECTRAL_ARROW, weight: 4, min: 4, max: 32}
+        - {material: DRAGON_BREATH, weight: 2, min: 1, max: 8}
+        - {material: PHANTOM_MEMBRANE, weight: 2, min: 1, max: 8}
   '2':
     normal:
       enabled: true
       entries:
-        - {material: IRON_INGOT, weight: 40, min: 1, max: 3}
-        - {material: GOLD_INGOT, weight: 30, min: 1, max: 3}
-        - {material: DIAMOND, weight: 15, min: 1, max: 2}
-        - {material: EMERALD, weight: 10, min: 1, max: 2}
-        - {material: GOLDEN_APPLE, weight: 5, min: 1, max: 1}
-        - {material: NETHERITE_SCRAP, weight: 0.5, min: 1, max: 1}
-        - {material: ENCHANTED_GOLDEN_APPLE, weight: 0.1, min: 1, max: 1}
+        - {material: IRON_INGOT, weight: 18, min: 2, max: 8}
+        - {material: GOLD_INGOT, weight: 12, min: 2, max: 6}
+        - {material: DIAMOND, weight: 7, min: 1, max: 3}
+        - {material: EMERALD, weight: 7, min: 1, max: 4}
+        - {material: GOLDEN_APPLE, weight: 8, min: 1, max: 3}
+        - {material: EXPERIENCE_BOTTLE, weight: 12, min: 4, max: 16}
+        - {material: TNT, weight: 10, min: 4, max: 12}
+        - {material: OBSIDIAN, weight: 10, min: 4, max: 16}
+        - {material: COOKED_BEEF, weight: 8, min: 4, max: 12}
+        - {material: ENDER_PEARL, weight: 6, min: 1, max: 4}
+        - {material: ARROW, weight: 8, min: 8, max: 24}
+        - {material: REDSTONE, weight: 6, min: 8, max: 24}
+        - {material: LAPIS_LAZULI, weight: 5, min: 4, max: 16}
+        - {material: GUNPOWDER, weight: 8, min: 4, max: 16}
+        - {material: BLAZE_ROD, weight: 4, min: 1, max: 4}
+        - {material: NETHER_WART, weight: 4, min: 2, max: 8}
+        - {material: BOOK, weight: 4, min: 1, max: 4}
+        - {material: STRING, weight: 4, min: 4, max: 12}
+        - {material: LEATHER, weight: 4, min: 2, max: 8}
+        - {material: GLISTERING_MELON_SLICE, weight: 3, min: 1, max: 4}
+        - {material: GLOWSTONE_DUST, weight: 4, min: 2, max: 8}
+        - {material: SUGAR, weight: 3, min: 2, max: 8}
+        - {material: MAGMA_CREAM, weight: 3, min: 1, max: 4}
+        - {material: GHAST_TEAR, weight: 1, min: 1, max: 2}
+        - {material: DIAMOND_SWORD, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_HELMET, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_CHESTPLATE, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_LEGGINGS, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_BOOTS, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_AXE, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_PICKAXE, weight: 1, min: 1, max: 1}
+        - {material: BOW, weight: 1, min: 1, max: 1}
+        - {material: SHULKER_SHELL, weight: 1, min: 1, max: 2}
+        - {material: ENCHANTED_GOLDEN_APPLE, weight: 0.3, min: 1, max: 1, rare: true}
+        - {material: NETHERITE_SCRAP, weight: 0.4, min: 1, max: 1, rare: true}
+        - {material: CRYING_OBSIDIAN, weight: 5, min: 4, max: 12}
+        - {material: ANCIENT_DEBRIS, weight: 1.6, min: 1, max: 2, rare: true}
+        - {material: TOTEM_OF_UNDYING, weight: 1, min: 1, max: 1, rare: true}
+        - {material: END_CRYSTAL, weight: 0.8, min: 1, max: 2, rare: true}
+        - {material: NETHERITE_INGOT, weight: 0.3, min: 1, max: 1, rare: true}
+        - {material: SHULKER_BOX, weight: 1.6, min: 1, max: 1, rare: true}
+        - {material: DIAMOND_BLOCK, weight: 2, min: 1, max: 2}
+        - {material: GOLD_BLOCK, weight: 3, min: 1, max: 3}
+        - {material: IRON_BLOCK, weight: 4, min: 1, max: 4}
+        - {material: EMERALD_BLOCK, weight: 2, min: 1, max: 2}
+        - {material: SPECTRAL_ARROW, weight: 4, min: 4, max: 16}
+        - {material: DRAGON_BREATH, weight: 2, min: 1, max: 4}
+        - {material: PHANTOM_MEMBRANE, weight: 2, min: 1, max: 4}
     elite:
       enabled: true
       entries:
-        - {material: IRON_INGOT, weight: 40, min: 1, max: 3}
-        - {material: GOLD_INGOT, weight: 30, min: 1, max: 3}
-        - {material: DIAMOND, weight: 15, min: 1, max: 2}
-        - {material: EMERALD, weight: 10, min: 1, max: 2}
-        - {material: GOLDEN_APPLE, weight: 5, min: 1, max: 1}
-        - {material: NETHERITE_SCRAP, weight: 2, min: 1, max: 1}
-        - {material: ENCHANTED_GOLDEN_APPLE, weight: 1, min: 1, max: 1}
+        - {material: IRON_INGOT, weight: 18, min: 2, max: 16}
+        - {material: GOLD_INGOT, weight: 12, min: 2, max: 12}
+        - {material: DIAMOND, weight: 7, min: 1, max: 6}
+        - {material: EMERALD, weight: 7, min: 1, max: 8}
+        - {material: GOLDEN_APPLE, weight: 8, min: 1, max: 6}
+        - {material: EXPERIENCE_BOTTLE, weight: 12, min: 4, max: 32}
+        - {material: TNT, weight: 10, min: 4, max: 24}
+        - {material: OBSIDIAN, weight: 10, min: 4, max: 32}
+        - {material: COOKED_BEEF, weight: 8, min: 4, max: 24}
+        - {material: ENDER_PEARL, weight: 6, min: 1, max: 8}
+        - {material: ARROW, weight: 8, min: 8, max: 48}
+        - {material: REDSTONE, weight: 6, min: 8, max: 48}
+        - {material: LAPIS_LAZULI, weight: 5, min: 4, max: 32}
+        - {material: GUNPOWDER, weight: 8, min: 4, max: 32}
+        - {material: BLAZE_ROD, weight: 4, min: 1, max: 8}
+        - {material: NETHER_WART, weight: 4, min: 2, max: 16}
+        - {material: BOOK, weight: 4, min: 1, max: 8}
+        - {material: STRING, weight: 4, min: 4, max: 24}
+        - {material: LEATHER, weight: 4, min: 2, max: 16}
+        - {material: GLISTERING_MELON_SLICE, weight: 3, min: 1, max: 8}
+        - {material: GLOWSTONE_DUST, weight: 4, min: 2, max: 16}
+        - {material: SUGAR, weight: 3, min: 2, max: 16}
+        - {material: MAGMA_CREAM, weight: 3, min: 1, max: 8}
+        - {material: GHAST_TEAR, weight: 1, min: 1, max: 4}
+        - {material: DIAMOND_SWORD, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_HELMET, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_CHESTPLATE, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_LEGGINGS, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_BOOTS, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_AXE, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_PICKAXE, weight: 1, min: 1, max: 1}
+        - {material: BOW, weight: 1, min: 1, max: 1}
+        - {material: SHULKER_SHELL, weight: 1, min: 1, max: 4}
+        - {material: ENCHANTED_GOLDEN_APPLE, weight: 0.75, min: 1, max: 1, rare: true}
+        - {material: NETHERITE_SCRAP, weight: 1, min: 1, max: 1, rare: true}
+        - {material: CRYING_OBSIDIAN, weight: 5, min: 4, max: 24}
+        - {material: ANCIENT_DEBRIS, weight: 4, min: 1, max: 4, rare: true}
+        - {material: TOTEM_OF_UNDYING, weight: 2.5, min: 1, max: 1, rare: true}
+        - {material: END_CRYSTAL, weight: 2, min: 1, max: 4, rare: true}
+        - {material: NETHERITE_INGOT, weight: 0.75, min: 1, max: 1, rare: true}
+        - {material: SHULKER_BOX, weight: 4, min: 1, max: 1, rare: true}
+        - {material: DIAMOND_BLOCK, weight: 2, min: 1, max: 4}
+        - {material: GOLD_BLOCK, weight: 3, min: 1, max: 6}
+        - {material: IRON_BLOCK, weight: 4, min: 1, max: 8}
+        - {material: EMERALD_BLOCK, weight: 2, min: 1, max: 4}
+        - {material: SPECTRAL_ARROW, weight: 4, min: 4, max: 32}
+        - {material: DRAGON_BREATH, weight: 2, min: 1, max: 8}
+        - {material: PHANTOM_MEMBRANE, weight: 2, min: 1, max: 8}
   '3':
     normal:
       enabled: true
       entries:
-        - {material: IRON_INGOT, weight: 40, min: 1, max: 4}
-        - {material: GOLD_INGOT, weight: 30, min: 1, max: 4}
-        - {material: DIAMOND, weight: 15, min: 1, max: 3}
-        - {material: EMERALD, weight: 10, min: 1, max: 3}
-        - {material: GOLDEN_APPLE, weight: 5, min: 1, max: 1}
-        - {material: NETHERITE_SCRAP, weight: 0.5, min: 1, max: 1}
-        - {material: ENCHANTED_GOLDEN_APPLE, weight: 0.1, min: 1, max: 1}
+        - {material: IRON_INGOT, weight: 18, min: 2, max: 16}
+        - {material: GOLD_INGOT, weight: 12, min: 2, max: 12}
+        - {material: DIAMOND, weight: 7, min: 1, max: 6}
+        - {material: EMERALD, weight: 7, min: 1, max: 8}
+        - {material: GOLDEN_APPLE, weight: 8, min: 1, max: 6}
+        - {material: EXPERIENCE_BOTTLE, weight: 12, min: 4, max: 32}
+        - {material: TNT, weight: 10, min: 4, max: 24}
+        - {material: OBSIDIAN, weight: 10, min: 4, max: 32}
+        - {material: COOKED_BEEF, weight: 8, min: 4, max: 24}
+        - {material: ENDER_PEARL, weight: 6, min: 1, max: 8}
+        - {material: ARROW, weight: 8, min: 8, max: 48}
+        - {material: REDSTONE, weight: 6, min: 8, max: 48}
+        - {material: LAPIS_LAZULI, weight: 5, min: 4, max: 32}
+        - {material: GUNPOWDER, weight: 8, min: 4, max: 32}
+        - {material: BLAZE_ROD, weight: 4, min: 1, max: 8}
+        - {material: NETHER_WART, weight: 4, min: 2, max: 16}
+        - {material: BOOK, weight: 4, min: 1, max: 8}
+        - {material: STRING, weight: 4, min: 4, max: 24}
+        - {material: LEATHER, weight: 4, min: 2, max: 16}
+        - {material: GLISTERING_MELON_SLICE, weight: 3, min: 1, max: 8}
+        - {material: GLOWSTONE_DUST, weight: 4, min: 2, max: 16}
+        - {material: SUGAR, weight: 3, min: 2, max: 16}
+        - {material: MAGMA_CREAM, weight: 3, min: 1, max: 8}
+        - {material: GHAST_TEAR, weight: 1, min: 1, max: 4}
+        - {material: DIAMOND_SWORD, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_HELMET, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_CHESTPLATE, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_LEGGINGS, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_BOOTS, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_AXE, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_PICKAXE, weight: 1, min: 1, max: 1}
+        - {material: BOW, weight: 1, min: 1, max: 1}
+        - {material: SHULKER_SHELL, weight: 1, min: 1, max: 4}
+        - {material: ENCHANTED_GOLDEN_APPLE, weight: 0.6, min: 1, max: 1, rare: true}
+        - {material: NETHERITE_SCRAP, weight: 0.8, min: 1, max: 1, rare: true}
+        - {material: CRYING_OBSIDIAN, weight: 5, min: 4, max: 24}
+        - {material: ANCIENT_DEBRIS, weight: 3.2, min: 1, max: 4, rare: true}
+        - {material: TOTEM_OF_UNDYING, weight: 2, min: 1, max: 1, rare: true}
+        - {material: END_CRYSTAL, weight: 1.6, min: 1, max: 4, rare: true}
+        - {material: NETHERITE_INGOT, weight: 0.6, min: 1, max: 1, rare: true}
+        - {material: SHULKER_BOX, weight: 3.2, min: 1, max: 1, rare: true}
+        - {material: DIAMOND_BLOCK, weight: 2, min: 1, max: 4}
+        - {material: GOLD_BLOCK, weight: 3, min: 1, max: 6}
+        - {material: IRON_BLOCK, weight: 4, min: 1, max: 8}
+        - {material: EMERALD_BLOCK, weight: 2, min: 1, max: 4}
+        - {material: SPECTRAL_ARROW, weight: 4, min: 4, max: 32}
+        - {material: DRAGON_BREATH, weight: 2, min: 1, max: 8}
+        - {material: PHANTOM_MEMBRANE, weight: 2, min: 1, max: 8}
+        - {material: NETHERITE_SWORD, weight: 0.6, min: 1, max: 1, rare: true}
+        - {material: NETHERITE_AXE, weight: 0.6, min: 1, max: 1, rare: true}
+        - {material: NETHERITE_PICKAXE, weight: 0.6, min: 1, max: 1, rare: true}
+        - {material: NETHERITE_HELMET, weight: 0.6, min: 1, max: 1, rare: true}
+        - {material: NETHERITE_CHESTPLATE, weight: 0.6, min: 1, max: 1, rare: true}
+        - {material: NETHERITE_LEGGINGS, weight: 0.6, min: 1, max: 1, rare: true}
+        - {material: NETHERITE_BOOTS, weight: 0.6, min: 1, max: 1, rare: true}
     elite:
       enabled: true
       entries:
-        - {material: IRON_INGOT, weight: 40, min: 1, max: 4}
-        - {material: GOLD_INGOT, weight: 30, min: 1, max: 4}
-        - {material: DIAMOND, weight: 15, min: 1, max: 3}
-        - {material: EMERALD, weight: 10, min: 1, max: 3}
-        - {material: GOLDEN_APPLE, weight: 5, min: 1, max: 1}
-        - {material: NETHERITE_SCRAP, weight: 2, min: 1, max: 1}
-        - {material: ENCHANTED_GOLDEN_APPLE, weight: 1, min: 1, max: 1}
+        - {material: IRON_INGOT, weight: 18, min: 2, max: 32}
+        - {material: GOLD_INGOT, weight: 12, min: 2, max: 24}
+        - {material: DIAMOND, weight: 7, min: 1, max: 12}
+        - {material: EMERALD, weight: 7, min: 1, max: 16}
+        - {material: GOLDEN_APPLE, weight: 8, min: 1, max: 12}
+        - {material: EXPERIENCE_BOTTLE, weight: 12, min: 4, max: 64}
+        - {material: TNT, weight: 10, min: 4, max: 48}
+        - {material: OBSIDIAN, weight: 10, min: 4, max: 64}
+        - {material: COOKED_BEEF, weight: 8, min: 4, max: 48}
+        - {material: ENDER_PEARL, weight: 6, min: 1, max: 16}
+        - {material: ARROW, weight: 8, min: 8, max: 64}
+        - {material: REDSTONE, weight: 6, min: 8, max: 64}
+        - {material: LAPIS_LAZULI, weight: 5, min: 4, max: 64}
+        - {material: GUNPOWDER, weight: 8, min: 4, max: 64}
+        - {material: BLAZE_ROD, weight: 4, min: 1, max: 16}
+        - {material: NETHER_WART, weight: 4, min: 2, max: 32}
+        - {material: BOOK, weight: 4, min: 1, max: 16}
+        - {material: STRING, weight: 4, min: 4, max: 48}
+        - {material: LEATHER, weight: 4, min: 2, max: 32}
+        - {material: GLISTERING_MELON_SLICE, weight: 3, min: 1, max: 16}
+        - {material: GLOWSTONE_DUST, weight: 4, min: 2, max: 32}
+        - {material: SUGAR, weight: 3, min: 2, max: 32}
+        - {material: MAGMA_CREAM, weight: 3, min: 1, max: 16}
+        - {material: GHAST_TEAR, weight: 1, min: 1, max: 8}
+        - {material: DIAMOND_SWORD, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_HELMET, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_CHESTPLATE, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_LEGGINGS, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_BOOTS, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_AXE, weight: 1, min: 1, max: 1}
+        - {material: DIAMOND_PICKAXE, weight: 1, min: 1, max: 1}
+        - {material: BOW, weight: 1, min: 1, max: 1}
+        - {material: SHULKER_SHELL, weight: 1, min: 1, max: 8}
+        - {material: ENCHANTED_GOLDEN_APPLE, weight: 1.5, min: 1, max: 1, rare: true}
+        - {material: NETHERITE_SCRAP, weight: 2, min: 1, max: 1, rare: true}
+        - {material: CRYING_OBSIDIAN, weight: 5, min: 4, max: 48}
+        - {material: ANCIENT_DEBRIS, weight: 8, min: 1, max: 8, rare: true}
+        - {material: TOTEM_OF_UNDYING, weight: 5, min: 1, max: 1, rare: true}
+        - {material: END_CRYSTAL, weight: 4, min: 1, max: 8, rare: true}
+        - {material: NETHERITE_INGOT, weight: 1.5, min: 1, max: 1, rare: true}
+        - {material: SHULKER_BOX, weight: 8, min: 1, max: 1, rare: true}
+        - {material: DIAMOND_BLOCK, weight: 2, min: 1, max: 8}
+        - {material: GOLD_BLOCK, weight: 3, min: 1, max: 12}
+        - {material: IRON_BLOCK, weight: 4, min: 1, max: 16}
+        - {material: EMERALD_BLOCK, weight: 2, min: 1, max: 8}
+        - {material: SPECTRAL_ARROW, weight: 4, min: 4, max: 64}
+        - {material: DRAGON_BREATH, weight: 2, min: 1, max: 16}
+        - {material: PHANTOM_MEMBRANE, weight: 2, min: 1, max: 16}
+        - {material: NETHERITE_SWORD, weight: 1.5, min: 1, max: 1, rare: true}
+        - {material: NETHERITE_AXE, weight: 1.5, min: 1, max: 1, rare: true}
+        - {material: NETHERITE_PICKAXE, weight: 1.5, min: 1, max: 1, rare: true}
+        - {material: NETHERITE_HELMET, weight: 1.5, min: 1, max: 1, rare: true}
+        - {material: NETHERITE_CHESTPLATE, weight: 1.5, min: 1, max: 1, rare: true}
+        - {material: NETHERITE_LEGGINGS, weight: 1.5, min: 1, max: 1, rare: true}
+        - {material: NETHERITE_BOOTS, weight: 1.5, min: 1, max: 1, rare: true}
 
 # Isolated test server only. Public entry remains disabled.
 development:
