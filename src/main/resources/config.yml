@@ -5,7 +5,8 @@ world: twilight
 center:
   x: 0.0
   z: 0.0
-radii: [100, 300, 550, 900, 1300]
+radii: [75, 150, 250]
+# Configure sanctuary with /vtz setsafezone after selecting a cuboid in WorldEdit/FAWE.
 entry:
   warmup-seconds: 5
   cooldown-seconds: 30
@@ -25,21 +26,20 @@ portals:
   structure-scan-radius: 3
   structure-materials: [CHISELED_STONE_BRICKS, STONE_BRICKS, POLISHED_ANDESITE, QUARTZ_BLOCK]
 spawning:
-  global-cap: 1000
-  pack-size: 12
+  global-cap: 250
+  pack-size: 6
   assist-radius: 12
   interval-seconds: 5
-  local-caps: [70, 70, 90, 100]
-  elite-chances: [0.02, 0.05, 0.10, 0.20]
+  local-caps: [30, 45, 60]
+  elite-chances: [0.02, 0.08, 0.20]
   min-distance: 15
   max-distance: 35
-  despawn-distance: 105
+  despawn-distance: 75
   allow-afk: true
 rings:
   1: {health: 1, damage: 1, speed: 1, xp: 1}
   2: {health: 1.5, damage: 1.25, speed: 1.05, xp: 1.5}
-  3: {health: 2, damage: 1.75, speed: 1.1, xp: 2.75}
-  4: {health: 3, damage: 2.5, speed: 1.15, xp: 4}
+  3: {health: 3, damage: 2.5, speed: 1.15, xp: 4}
 elite: {health: 2, damage: 1.75, speed: 1.15, xp: 2.75, loot-rolls: 2, ability-strength: 1.5, cooldown: 0.8}
 mobs:
   warrior: {entity: ZOMBIE, min-ring: 1, health: 40, damage: 6, speed: 0.23, xp: 35, cooldown: 20, weakness-seconds: 3}
@@ -49,7 +49,7 @@ mobs:
   priest: {entity: WITCH, min-ring: 3, health: 40, damage: 4, speed: 0.23, xp: 35, cooldown: 20, radius: 5, heal-fraction: 0.05}
   sorcerer: {entity: EVOKER, min-ring: 3, health: 50, damage: 8, speed: 0.23, xp: 40, cooldown: 15, radius: 3, blast-damage: 8, warning-seconds: 2}
   stalker: {entity: SPIDER, min-ring: 1, health: 25, damage: 5, speed: 0.32, xp: 15, cooldown: 15, radius: 3, slow-seconds: 3}
-  berserker: {entity: PIGLIN_BRUTE, min-ring: 4, health: 80, damage: 12, speed: 0.28, xp: 50, rage-threshold: 0.2, rage-damage: 0.15, rage-speed: 0.15}
+  berserker: {entity: PIGLIN_BRUTE, min-ring: 3, health: 80, damage: 12, speed: 0.28, xp: 50, rage-threshold: 0.2, rage-damage: 0.15, rage-speed: 0.15}
 
 # Starter vanilla rewards only; signed custom rewards must be added via suite APIs.
 loot:
@@ -112,27 +112,6 @@ loot:
         - {material: GOLDEN_APPLE, weight: 5, min: 1, max: 1}
         - {material: NETHERITE_SCRAP, weight: 2, min: 1, max: 1}
         - {material: ENCHANTED_GOLDEN_APPLE, weight: 1, min: 1, max: 1}
-  '4':
-    normal:
-      enabled: true
-      entries:
-        - {material: IRON_INGOT, weight: 40, min: 1, max: 5}
-        - {material: GOLD_INGOT, weight: 30, min: 1, max: 5}
-        - {material: DIAMOND, weight: 15, min: 1, max: 4}
-        - {material: EMERALD, weight: 10, min: 1, max: 4}
-        - {material: GOLDEN_APPLE, weight: 5, min: 1, max: 1}
-        - {material: NETHERITE_SCRAP, weight: 0.5, min: 1, max: 1}
-        - {material: ENCHANTED_GOLDEN_APPLE, weight: 0.1, min: 1, max: 1}
-    elite:
-      enabled: true
-      entries:
-        - {material: IRON_INGOT, weight: 40, min: 1, max: 5}
-        - {material: GOLD_INGOT, weight: 30, min: 1, max: 5}
-        - {material: DIAMOND, weight: 15, min: 1, max: 4}
-        - {material: EMERALD, weight: 10, min: 1, max: 4}
-        - {material: GOLDEN_APPLE, weight: 5, min: 1, max: 1}
-        - {material: NETHERITE_SCRAP, weight: 2, min: 1, max: 1}
-        - {material: ENCHANTED_GOLDEN_APPLE, weight: 1, min: 1, max: 1}
 
 # Isolated test server only. Public entry remains disabled.
 development:
@@ -180,8 +159,8 @@ messages:
   portal-service-1: 'No active extraction portals.'
   portal-service-2: 'Twilight extraction portals have relocated.'
   portal-warning: 'Twilight portals will relocate in {seconds} seconds.'
-  twilight-plugin-1: 'Twilight: sanctuary + four combat rings. Rings 1–2 PvE, 3–4 PvPvE.'
-  twilight-plugin-2: 'Return to the sanctuary or use a portal.'
+  twilight-plugin-1: 'Twilight: floating sanctuary; Ring 1 PvE, Rings 2–3 PvPvE.'
+  twilight-plugin-2: 'Use an extraction portal after dropping in.'
   twilight-plugin-3: 'You do not have permission.'
   twilight-plugin-4: 'Twilight configuration reloaded; zone remains closed.'
   twilight-plugin-5: 'Console only.'

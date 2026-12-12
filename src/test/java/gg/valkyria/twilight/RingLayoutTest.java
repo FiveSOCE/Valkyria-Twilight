@@ -4,12 +4,13 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 class RingLayoutTest {
  @Test void boundaries() {
-  var r=new RingLayout(0,0,List.of(100,300,550,900,1300));
-  assertEquals(0,r.ring(100,0)); assertEquals(1,r.ring(100.01,0));
-  assertEquals(2,r.ring(550,0)); assertEquals(3,r.ring(550.01,0));
-  assertEquals(4,r.ring(1300,0)); assertEquals(-1,r.ring(1300.01,0));
-  assertEquals(-1,r.ring(1000,1000)); assertEquals(1,r.ring(-200,0));
+  var r=new RingLayout(0,0,List.of(75,150,250));
+  assertEquals(1,r.ring(0,0)); assertEquals(1,r.ring(75,0));
+  assertEquals(2,r.ring(75.01,0)); assertEquals(2,r.ring(150,0));
+  assertEquals(3,r.ring(150.01,0)); assertEquals(3,r.ring(250,0));
+  assertEquals(-1,r.ring(250.01,0)); assertEquals(-1,r.ring(200,200));
  }
- @Test void shiftedCenter() { assertEquals(0,new RingLayout(1000,-500,List.of(100,300,550,900,1300)).ring(1000,-500)); }
- @Test void invalidRadii() { assertThrows(IllegalArgumentException.class,()->new RingLayout(0,0,List.of(100,100,550,900,1300))); }
+ @Test void shiftedCenter(){assertEquals(1,new RingLayout(1000,-500,List.of(75,150,250)).ring(1000,-500));}
+ @Test void pvp(){assertFalse(RingLayout.pvp(0));assertFalse(RingLayout.pvp(1));assertTrue(RingLayout.pvp(2));assertTrue(RingLayout.pvp(3));}
+ @Test void invalidRadii(){assertThrows(IllegalArgumentException.class,()->new RingLayout(0,0,List.of(75,75,250)));}
 }

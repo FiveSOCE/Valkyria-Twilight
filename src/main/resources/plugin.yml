@@ -2,7 +2,7 @@ name: ValkyriaTwilight
 version: 0.1.0
 main: gg.valkyria.twilight.TwilightPlugin
 api-version: '1.21'
-softdepend: [ValkyriaCore, ValkyriaFactions, ValkyriaCombat, ValkyriaCombatTag, ValkyriaBackpacks, ValkyriaFly, ValkyriaJellylegs, ValkyriaItems, ValkyriaEnchantments, ValkyriaSpawners, ValkyriaCrates, ValkyriaWithdraw, ValkyriaBoosters, ValkyriaSeasons, ValkyriaDiscord, ValkyriaStaff, LuckPerms]
+softdepend: [ValkyriaCore, ValkyriaFactions, ValkyriaCombat, ValkyriaCombatTag, ValkyriaBackpacks, ValkyriaFly, ValkyriaJellylegs, ValkyriaItems, ValkyriaEnchantments, ValkyriaSpawners, ValkyriaCrates, ValkyriaWithdraw, ValkyriaBoosters, ValkyriaSeasons, ValkyriaDiscord, ValkyriaStaff, LuckPerms, WorldEdit, FastAsyncWorldEdit]
 libraries:
   - org.xerial:sqlite-jdbc:3.49.1.0
 commands:
@@ -32,6 +32,7 @@ permissions:
       valkyriatwilight.admin.loot: true
       valkyriatwilight.admin.mobs: true
       valkyriatwilight.admin.setspawn: true
+      valkyriatwilight.admin.setsafezone: true
       valkyriatwilight.admin.setexit: true
       valkyriatwilight.admin.addportal: true
       valkyriatwilight.admin.removeportal: true
@@ -77,4 +78,7 @@ permissions:
     default: false
 
   valkyriatwilight.admin.setworld:
+    default: false
+
+  valkyriatwilight.admin.setsafezone:
     default: false
