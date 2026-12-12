@@ -166,6 +166,7 @@ public final class TwilightPlugin extends JavaPlugin {
             for(long amount:new long[]{ring==1?5:ring==2?10:25,ring==1?10:ring==2?25:50})candidates.add(presetReward("xp-voucher",null,"value",amount,1.2*bonus));
             String[] spawners=ring==1?new String[]{"ZOMBIE","SKELETON","SPIDER"}:ring==2?new String[]{"BLAZE","CREEPER","ENDERMAN"}:new String[]{"IRON_GOLEM","PIG_ZOMBIE","BLAZE"};
             for(String id:spawners)candidates.add(presetReward("spawner",id.equals("PIG_ZOMBIE")?"ZOMBIFIED_PIGLIN":id,"spawner-stack",1,0.3*bonus));
+            if(ring>=2)for(String tool:java.util.List.of("pickaxe","axe","shovel","hoe","fishing_rod"))candidates.add(presetReward("custom-item","twilight_"+tool,null,null,(ring==2?0.08:0.2)*bonus));
             if(ring>=2)for(String id:ring==2?new String[]{"gladius","blessed"}:new String[]{"gladius","blessed","kyrie"})candidates.add(presetReward("crate-key",id,null,null,(id.equals("gladius")?0.4:id.equals("blessed")?0.15:0.04)*bonus));
             if(ring==3)for(String id:java.util.List.of("xp","mob_drops","shop_sell","spawner_rate","crate_chance")){
                 var row=presetReward("booster",id,"multiplier",1.5,0.15*bonus);row.put("seconds",1800);candidates.add(row);
