@@ -55,9 +55,9 @@ final class SuiteRewards {
                 case "money-note" -> {positiveLong(row,"value",1_000_000_000_000L);owner("ValkyriaWithdraw").getClass().getMethod("createTwilightMoneyReward",double.class);material=org.bukkit.Material.PAPER;}
                 case "xp-voucher" -> {positiveLong(row,"value",10000);owner("ValkyriaWithdraw").getClass().getMethod("createTwilightXpReward",long.class);material=org.bukkit.Material.EXPERIENCE_BOTTLE;}
                 case "spawner" -> {
-                    var r=service("com.mira.spawners.api.MiraSpawnersApi");if(r==null)throw new IllegalStateException("Spawner API unavailable");
+                    Object api=spawnersApi();
                     EntityType.valueOf(id.toUpperCase(Locale.ROOT));
-                    int max=(int)r.getService().getMethod("maxSpawnerStack").invoke(r.getProvider());
+                    int max=(int)spawnerInvoke(api,"maxSpawnerStack",new Class<?>[]{});
                     if(row.containsKey("spawner-stack"))positiveLong(row,"spawner-stack",max);
                     material=org.bukkit.Material.SPAWNER;
                 }
@@ -71,6 +71,23 @@ final class SuiteRewards {
             ItemStack preview=new ItemStack(material);var meta=preview.getItemMeta();
             meta.displayName(net.kyori.adventure.text.Component.text(kind+" | "+(row.containsKey("id")?id:String.valueOf(row.get("value")))));preview.setItemMeta(meta);return preview;
         }catch(ReflectiveOperationException e){throw new IllegalArgumentException("Factory validation failed: "+kind,e);}
+    }
+    private static Object spawnersApi()throws ReflectiveOperationException{
+        String name="com.mira.spawners.api.MiraSpawnersApi";
+        var registration=service(name);
+        if(registration!=null)return registration.getProvider();
+        var core=service("com.mira.core.api.MiraCore");
+        if(core==null)throw new IllegalStateException("Core unavailable");
+        Object registry=core.getService().getMethod("services").invoke(core.getProvider());
+        Class<?> type=Class.forName(name,false,owner("ValkyriaSpawners").getClass().getClassLoader());
+        Object result=invoke(registry,"get",new Class<?>[]{Class.class},type);
+        if(result instanceof Optional<?> o)return o.orElseThrow(()->new IllegalStateException("Spawner API unavailable"));
+        if(result==null)throw new IllegalStateException("Spawner API unavailable");
+        return result;
+    }
+    private static Object spawnerInvoke(Object api,String name,Class<?>[] types,Object... args)throws ReflectiveOperationException{
+        Class<?> type=Class.forName("com.mira.spawners.api.MiraSpawnersApi",false,owner("ValkyriaSpawners").getClass().getClassLoader());
+        return type.getMethod(name,types).invoke(api,args);
     }
     static Object itemsApi()throws ReflectiveOperationException{
         var r=service("com.mira.items.api.MiraItemsApi");if(r!=null)return r.getProvider();
@@ -92,13 +109,10 @@ final class SuiteRewards {
                 case "money-note" -> result=invoke(owner("ValkyriaWithdraw"),"createTwilightMoneyReward",new Class<?>[]{double.class},(double)positiveLong(row,"value",1_000_000_000_000L));
                 case "xp-voucher" -> result=invoke(owner("ValkyriaWithdraw"),"createTwilightXpReward",new Class<?>[]{long.class},positiveLong(row,"value",10000));
                 case "spawner" -> {
-                    var r=service("com.mira.spawners.api.MiraSpawnersApi");
-                    if(r==null)throw new IllegalStateException("Spawner API unavailable");
-                    Object size=row.get("spawner-stack");
-                    int units=size instanceof Number n?n.intValue():1;
-                    int max=(int)r.getService().getMethod("maxSpawnerStack").invoke(r.getProvider());
-                    if(units<1||units>max)throw new IllegalArgumentException("Invalid spawner stack");
-                    result=r.getService().getMethod("createSpawner",EntityType.class,int.class).invoke(r.getProvider(),EntityType.valueOf(id.toUpperCase(Locale.ROOT)),units);
+                    Object api=spawnersApi();
+                    int max=(int)spawnerInvoke(api,"maxSpawnerStack",new Class<?>[]{});
+                    int units=row.containsKey("spawner-stack")?(int)positiveLong(row,"spawner-stack",max):1;
+                    result=spawnerInvoke(api,"createSpawner",new Class<?>[]{EntityType.class,int.class},EntityType.valueOf(id.toUpperCase(Locale.ROOT)),units);
                 }
                 case "crate-key" -> {
                     var r=service("com.mira.crates.api.MiraCratesApi");
