@@ -25,7 +25,7 @@ public final class TwilightPlugin extends JavaPlugin {
     boolean accessOpen(){return getConfig().getBoolean("enabled",false)&&getConfig().getBoolean("production.live-tests-approved",false)&&requiredReady();}
     boolean requiredReady(){
         var tag=getServer().getPluginManager().getPlugin("ValkyriaCombatTag");
-        return core!=null&&core.ready()&&combat.ready()&&factions.ready()&&backpacks!=null&&backpacks.ready()&&statistics!=null&&statistics.ready()&&tag instanceof JavaPlugin jp&&tag.isEnabled()&&jp.getConfig().getBoolean("combat-logging.enabled",false)&&travel!=null&&travel.exit()!=null&&travel.location("entry.location")!=null&&ring(travel.location("entry.location"))==0;
+        return core!=null&&core.ready()&&combat.ready()&&factions.ready()&&factions.worldExcluded(getConfig().getString("world"))&&backpacks!=null&&backpacks.ready()&&statistics!=null&&statistics.ready()&&tag instanceof JavaPlugin jp&&tag.isEnabled()&&jp.getConfig().getBoolean("combat-logging.enabled",false)&&travel!=null&&travel.exit()!=null&&travel.location("entry.location")!=null&&ring(travel.location("entry.location"))==0;
     }
     boolean travelOpen(){return accessOpen()||getConfig().getBoolean("development.travel-testing",false);}
     boolean mobOpen(){return accessOpen()||getConfig().getBoolean("development.mob-testing",false);}
@@ -308,6 +308,7 @@ public final class TwilightPlugin extends JavaPlugin {
                 if(!(sender instanceof org.bukkit.command.ConsoleCommandSender)){sender.sendMessage(message("twilight-plugin-5","Console only."));return true;}
                 if(!getConfig().getBoolean("production.live-tests-approved",false)){sender.sendMessage(message("twilight-plugin-6","Production tests must be approved in configuration first."));return true;}
                 var spawn=travel.location("entry.location");var exit=travel.exit();
+                if(!factions.worldExcluded(getConfig().getString("world"))){sender.sendMessage("Opening blocked: add the Twilight world to ValkyriaFactions excluded-worlds and reload Factions.");return true;}
                 if(!requiredReady()||spawn==null||ring(spawn)!=0||exit==null||inWorld(exit)){sender.sendMessage(message("twilight-plugin-7","Opening blocked: required services or entry/exit configuration unavailable."));return true;}
                 if(!portals.rotate()){sender.sendMessage(message("twilight-plugin-8","Opening blocked: could not establish all extraction portals."));return true;}
                 getConfig().set("development.travel-testing",false);getConfig().set("development.mob-testing",false);getConfig().set("enabled",true);saveConfig();
