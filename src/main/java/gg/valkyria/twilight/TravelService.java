@@ -54,7 +54,9 @@ final class TravelService implements Listener {
         pending.put(id,Bukkit.getScheduler().runTaskLater(plugin,()->{
             pending.remove(id);
             if(!p.isOnline()||p.isDead()||combat.tagged(id)||!plugin.canEnter(p))return;
-            if(transfer(p,spawn))cooldown.put(id,System.currentTimeMillis()+Math.max(0,plugin.getConfig().getInt("entry.cooldown-seconds",30))*1000L);
+            Location current=location("entry.location");
+            if(current==null||plugin.ring(current)!=0||!current.equals(spawn))return;
+            if(transfer(p,current))cooldown.put(id,System.currentTimeMillis()+Math.max(0,plugin.getConfig().getInt("entry.cooldown-seconds",30))*1000L);
         },Math.max(1,seconds*20L)));return true;
     }
     boolean extract(Player p,boolean portal){
