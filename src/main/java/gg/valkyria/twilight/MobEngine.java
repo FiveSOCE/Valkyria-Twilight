@@ -124,6 +124,7 @@ final class MobEngine implements Listener {
         if(c==null||c.getInt("min-ring")>ring||!loot.available(ring,elite))return false;
         var stats=new MobStats(c.getDouble("health"),c.getDouble("damage"),c.getDouble("speed"),c.getInt("xp")).scale(multipliers("rings."+ring),elite?multipliers("elite"):new MobStats.Multipliers(1,1,1,1));
         EntityType entityType=EntityType.valueOf(c.getString("entity"));
+        if(type.equals("stalker")&&entityType==EntityType.SPIDER)entityType=EntityType.HUSK;
         if(entityType==EntityType.SPIDER||entityType==EntityType.CAVE_SPIDER||entityType==EntityType.CREEPER)return false;
         Entity spawned=loc.getWorld().spawnEntity(loc,entityType,CreatureSpawnEvent.SpawnReason.CUSTOM,entity->{entity.getPersistentDataContainer().set(marker,PersistentDataType.BYTE,(byte)1);if(entity instanceof Zombie zombie)zombie.setAdult();});
         if(!(spawned instanceof LivingEntity e)||!e.isValid()){spawned.remove();return false;}
