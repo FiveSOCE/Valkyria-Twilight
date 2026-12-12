@@ -45,7 +45,10 @@ final class MobEngine implements Listener {
                     // Guardians lack a native player attack goal; use normal damage events for melee.
                     if(t.type().equals("guardian")&&e.getLocation().distanceSquared(target.getLocation())<=9&&e.hasLineOfSight(target))abilityHit(t,target,t.stats().damage());
                 }
-                else if(target==null&&mob.getTarget() instanceof Player)mob.setTarget(null);
+                else {
+                    if(mob.getTarget()!=null)mob.setTarget(null);
+                    mob.getPathfinder().stopPathfinding();
+                }
             }
             abilities.tick(t);
         }
@@ -129,7 +132,7 @@ final class MobEngine implements Listener {
         set(e,Attribute.MOVEMENT_SPEED,stats.speed());
         var max=e.getAttribute(Attribute.MAX_HEALTH);
         if(max!=null)e.setHealth(max.getValue());
-        e.setCanPickupItems(false);e.setPersistent(false);
+        e.setCanPickupItems(false);e.setPersistent(false);e.setCollidable(false);
         e.setGlowing(elite);e.setCustomNameVisible(true);
         var t=new Tracked(e,ring,type,elite,stats,loc.clone());
         active.put(e.getUniqueId(),t);equip(t);name(t);return true;
