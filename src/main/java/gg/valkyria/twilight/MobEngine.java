@@ -48,7 +48,7 @@ final class MobEngine implements Listener {
             if(active.size()>=cap)break;
             int ring=plugin.ring(player.getLocation());
             var caps=plugin.getConfig().getIntegerList("spawning.local-caps");
-            if(caps.size()!=4)continue;
+            if(caps.size()!=3)continue;
             double range=plugin.getConfig().getDouble("spawning.max-distance",35);
             long local=active.values().stream().filter(t->t.ring()==ring&&t.entity().getLocation().distanceSquared(player.getLocation())<=range*range).count();
             int count=(int)Math.min(Math.min(cap-active.size(),caps.get(ring-1)-local),plugin.getConfig().getInt("spawning.pack-size",12));
@@ -78,7 +78,7 @@ final class MobEngine implements Listener {
     private Location ground(Location point,int ring,List<Player> players){
         World w=point.getWorld();int x=point.getBlockX(),z=point.getBlockZ();
         if(!w.isChunkLoaded(x>>4,z>>4))return null;
-        int y=w.getHighestBlockYAt(x,z)+1;
+        int y=plugin.combatSurfaceY(w,x,z);
         Location loc=new Location(w,x+.5,y,z+.5);
         if(plugin.ring(loc)!=ring||!loc.getBlock().isPassable()||!loc.clone().add(0,1,0).getBlock().isPassable())return null;
         var floor=loc.clone().subtract(0,1,0).getBlock();
@@ -97,7 +97,7 @@ final class MobEngine implements Listener {
         if(types.isEmpty())return;
         String type=types.get(random.nextInt(types.size()));
         var chances=plugin.getConfig().getDoubleList("spawning.elite-chances");
-        boolean elite=chances.size()==4&&random.nextDouble()<chances.get(ring-1);
+        boolean elite=chances.size()==3&&random.nextDouble()<chances.get(ring-1);
         spawnType(loc,ring,type,elite);
     }
     boolean manualSpawn(Player actor,String type,boolean elite){
@@ -190,7 +190,7 @@ final class MobEngine implements Listener {
     }
     private void equip(Tracked t){
         var eq=t.entity().getEquipment();if(eq==null)return;
-        String tier=switch(t.ring()){case 1->"LEATHER";case 2->"CHAINMAIL";case 3->"IRON";default->"DIAMOND";};
+        String tier=switch(t.ring()){case 1->"LEATHER";case 2->"CHAINMAIL";case 3->"DIAMOND";default->"IRON";};
         if(Set.of("warrior","archer","assassin","berserker").contains(t.type())){
             eq.setHelmet(new org.bukkit.inventory.ItemStack(Material.valueOf(tier+"_HELMET")));
             eq.setChestplate(new org.bukkit.inventory.ItemStack(Material.valueOf(tier+"_CHESTPLATE")));

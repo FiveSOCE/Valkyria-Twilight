@@ -9,6 +9,7 @@ import net.kyori.adventure.text.Component;
 
 final class PlayerRestrictions implements Listener {
     private final TwilightPlugin plugin;
+    private final Set<UUID> dropping=new HashSet<>();
     private final Map<UUID,Integer> lastRing=new HashMap<>();
     private static final Set<String> ALLOWED=Set.of("twilight","tz","backpack","fix","repair","feed","msg","tell","w","r","reply","f","factions","balance","bal","rules");
     PlayerRestrictions(TwilightPlugin plugin){this.plugin=plugin;}
@@ -45,8 +46,16 @@ final class PlayerRestrictions implements Listener {
         if(canonical.equals("backpack")&&tokens.length>1)allowed=false;
         if(!allowed){e.setCancelled(true);e.getPlayer().sendMessage(plugin.message("restricted-command","That command is unavailable in Twilight."));}
     }
+    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
+    public void drop(PlayerMoveEvent e){
+        if(e instanceof PlayerTeleportEvent||e.getTo()==null)return;
+        UUID id=e.getPlayer().getUniqueId();
+        if(plugin.ring(e.getFrom())==0&&plugin.ring(e.getTo())==1&&!e.getPlayer().isOnGround())dropping.add(id);
+        else if(plugin.ring(e.getTo())!=1||e.getPlayer().isOnGround())dropping.remove(id);
+    }
+    @EventHandler public void quit(PlayerQuitEvent e){dropping.remove(e.getPlayer().getUniqueId());}
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
     public void sanctuary(EntityDamageEvent e){
-        if(e.getEntity() instanceof Player&&plugin.ring(e.getEntity().getLocation())==0)e.setCancelled(true);
+        if(e.getEntity() instanceof Player player){if(plugin.ring(player.getLocation())==0)e.setCancelled(true);else if(e.getCause()==EntityDamageEvent.DamageCause.FALL&&plugin.ring(player.getLocation())==1&&dropping.remove(player.getUniqueId()))e.setCancelled(true);}
     }
 }

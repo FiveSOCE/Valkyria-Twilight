@@ -51,6 +51,7 @@ public final class TwilightPlugin extends JavaPlugin {
     boolean inWorld(Location l){return l!=null&&l.getWorld()!=null&&l.getWorld().getName().equals(getConfig().getString("world"));}
     @Override public void onEnable() {
         saveDefaultConfig();
+        migrateLayout();
         discord=new DiscordBridge(this);
         core=new CoreBridge(this);
         try { loadLayout(); } catch (IllegalArgumentException e) {
@@ -144,7 +145,7 @@ public final class TwilightPlugin extends JavaPlugin {
         for(String key:root.getKeys(false)){
             var c=root.getConfigurationSection(key);if(c==null)throw new IllegalArgumentException("Invalid mob "+key);
             new MobStats(c.getDouble("health"),c.getDouble("damage"),c.getDouble("speed"),c.getInt("xp"));
-            if(c.getDouble("cooldown",15)<=0||c.getInt("min-ring")<1||c.getInt("min-ring")>4)throw new IllegalArgumentException("Invalid cooldown or ring for "+key);
+            if(c.getDouble("cooldown",15)<=0||c.getInt("min-ring")<1||c.getInt("min-ring")>3)throw new IllegalArgumentException("Invalid cooldown or ring for "+key);
             org.bukkit.entity.EntityType.valueOf(c.getString("entity"));
         }
     }
@@ -183,6 +184,7 @@ public final class TwilightPlugin extends JavaPlugin {
         try{
             getConfig().set("world",world.getName());
             getConfig().set("entry.location",null);
+            getConfig().set("sanctuary",null);
             var exit=travel.location("exit");
             if(exit!=null&&world.equals(exit.getWorld()))getConfig().set("exit",null);
             loadLayout();
@@ -204,8 +206,54 @@ public final class TwilightPlugin extends JavaPlugin {
     private void loadLayout() {
         layout = new RingLayout(getConfig().getDouble("center.x"),getConfig().getDouble("center.z"),getConfig().getDoubleList("radii"));
     }
+    private void migrateLayout(){
+        var c=getConfig();var old=c.getDoubleList("radii");
+        if(old.size()!=5)return;
+        c.set("radii",java.util.List.of(old.get(1),old.get(2),old.get(4)));
+        for(String key:java.util.List.of("spawning.local-caps","spawning.elite-chances")){
+            var v=c.getList(key);if(v!=null&&v.size()==4)c.set(key,java.util.List.of(v.get(0),v.get(1),v.get(3)));
+        }
+        var root=c.getConfigurationSection("mobs");if(root!=null)for(String k:root.getKeys(false))if(root.getInt(k+".min-ring")>3)root.set(k+".min-ring",3);
+        c.set("entry.location",null);c.set("enabled",false);c.set("development.travel-testing",false);c.set("development.mob-testing",false);c.set("production.live-tests-approved",false);
+        saveConfig();
+    }
+    boolean sanctuaryColumn(int x,int z){
+        var c=getConfig();return c.contains("sanctuary.min-y")&&x>=c.getInt("sanctuary.min-x")&&x<=c.getInt("sanctuary.max-x")&&z>=c.getInt("sanctuary.min-z")&&z<=c.getInt("sanctuary.max-z");
+    }
+    int combatSurfaceY(org.bukkit.World w,int x,int z){
+        int y=w.getHighestBlockYAt(x,z)+1;
+        if(sanctuaryColumn(x,z)){
+            y=Math.min(y,getConfig().getInt("sanctuary.min-y")-2);
+            while(y>w.getMinHeight()+1&&!w.getBlockAt(x,y-1,z).getType().isSolid())y--;
+        }
+        return y;
+    }
+    private void selectSanctuary(org.bukkit.entity.Player p)throws Exception{
+        if(!inWorld(p.getLocation())||travelOpen()||getConfig().getBoolean("enabled")||getServer().getOnlinePlayers().stream().anyMatch(q->!q.equals(p)&&inWorld(q.getLocation())))throw new IllegalStateException("Close Twilight and evacuate other players first.");
+        var we=getServer().getPluginManager().getPlugin("WorldEdit");if(we==null)we=getServer().getPluginManager().getPlugin("FastAsyncWorldEdit");
+        if(we==null||!we.isEnabled())throw new IllegalStateException("WorldEdit/FAWE is required.");
+        ClassLoader cl=we.getClass().getClassLoader();
+        Class<?> adapter=Class.forName("com.sk89q.worldedit.bukkit.BukkitAdapter",true,cl);
+        Object actor=adapter.getMethod("adapt",org.bukkit.entity.Player.class).invoke(null,p);
+        Object world=adapter.getMethod("adapt",org.bukkit.World.class).invoke(null,p.getWorld());
+        Class<?> api=Class.forName("com.sk89q.worldedit.WorldEdit",true,cl);
+        Object instance=api.getMethod("getInstance").invoke(null);
+        Object manager=api.getMethod("getSessionManager").invoke(instance);
+        Class<?> actorType=Class.forName("com.sk89q.worldedit.extension.platform.Actor",true,cl);
+        Object session=manager.getClass().getMethod("get",actorType).invoke(manager,actor);
+        Object region=session.getClass().getMethod("getSelection",Class.forName("com.sk89q.worldedit.world.World",true,cl)).invoke(session,world);
+        if(!Class.forName("com.sk89q.worldedit.regions.CuboidRegion",true,cl).isInstance(region))throw new IllegalArgumentException("Select a cuboid.");
+        Object min=region.getClass().getMethod("getMinimumPoint").invoke(region),max=region.getClass().getMethod("getMaximumPoint").invoke(region);
+        int[] a=new int[3],b=new int[3];String[] axes={"x","y","z"};
+        for(int i=0;i<3;i++){String method="getBlock"+axes[i].toUpperCase(java.util.Locale.ROOT);a[i]=((Number)min.getClass().getMethod(method).invoke(min)).intValue();b[i]=((Number)max.getClass().getMethod(method).invoke(max)).intValue();}
+        for(int x:new int[]{a[0],b[0]})for(int z:new int[]{a[2],b[2]})if(layout.ring(x,z)!=1)throw new IllegalArgumentException("Sanctuary must fit above Ring 1.");
+        for(int i=0;i<3;i++){getConfig().set("sanctuary.min-"+axes[i],a[i]);getConfig().set("sanctuary.max-"+axes[i],b[i]);}
+        getConfig().set("entry.location",null);getConfig().set("production.live-tests-approved",false);saveConfig();portals.invalidateLayout();mobs.clear();
+    }
     public int ring(Location loc) {
-        return loc.getWorld()!=null && loc.getWorld().getName().equals(getConfig().getString("world")) ? layout.ring(loc.getX(),loc.getZ()) : -1;
+        if(!inWorld(loc))return -1;
+        if(sanctuaryColumn(loc.getBlockX(),loc.getBlockZ())&&loc.getBlockY()>=getConfig().getInt("sanctuary.min-y")&&loc.getBlockY()<=getConfig().getInt("sanctuary.max-y"))return 0;
+        return layout.ring(loc.getX(),loc.getZ());
     }
     @Override public boolean onCommand(CommandSender sender,Command command,String label,String[] args) {
         if(command.getName().equals("vtz") && args.length==1 && args[0].equalsIgnoreCase("status")) {
@@ -221,14 +269,14 @@ public final class TwilightPlugin extends JavaPlugin {
                 statistics.stats(player,args.length>1&&args[1].equalsIgnoreCase("lifetime")?"lifetime":"season");return true;
             }
             if(args.length==1&&args[0].equalsIgnoreCase("info")){
-                sender.sendMessage(message("twilight-plugin-1","Twilight: sanctuary + four combat rings. Rings 1–2 PvE, 3–4 PvPvE."));
+                sender.sendMessage(message("twilight-plugin-1","Twilight: floating sanctuary; Ring 1 PvE, Rings 2–3 PvPvE."));
                 sender.sendMessage("Radii: "+getConfig().getDoubleList("radii")+" | Portals: "+portals.count()+" | "+(accessOpen()?"OPEN":"CLOSED"));return true;
             }
             if(args.length==1&&args[0].equalsIgnoreCase("loot")&&sender instanceof org.bukkit.entity.Player p){menus.loot(p,false);return true;}
             if(args.length==1&&args[0].equalsIgnoreCase("portals")){portals.list(sender);return true;}
             if(sender instanceof org.bukkit.entity.Player player){
                 if(args.length==0){travel.entry(player);return true;}
-                if(args.length==1&&args[0].equalsIgnoreCase("leave")){if(!travel.extract(player,false))sender.sendMessage(message("twilight-plugin-2","Return to the sanctuary or use a portal."));return true;}
+                if(args.length==1&&args[0].equalsIgnoreCase("leave")){if(!travel.extract(player,false))sender.sendMessage(message("twilight-plugin-2","Use an extraction portal after dropping in."));return true;}
             }
         }
         if(command.getName().equals("vtz")){
@@ -277,6 +325,7 @@ public final class TwilightPlugin extends JavaPlugin {
                 switch(action){
                     case "spawnmob" -> {if(args.length<2||args.length>3||(args.length==3&&!args[2].equalsIgnoreCase("elite"))){sender.sendMessage("/vtz spawnmob <type> [elite]");return true;}boolean spawned=mobs.manualSpawn(player,args[1].toLowerCase(java.util.Locale.ROOT),args.length==3);sender.sendMessage(spawned?"Mob spawned.":"Spawn rejected: ring, cap, loot table, safe ground or mob access.");if(spawned)core.audit("MOB_SPAWN",player,args[1],"Manual mob spawn",java.util.Map.of("elite",Boolean.toString(args.length==3)));return true;}
                     case "setcenter" -> {try{setCenter(player);}catch(RuntimeException ex){sender.sendMessage(ex.getMessage());return true;}}
+                    case "setsafezone" -> {try{selectSanctuary(player);}catch(Exception ex){sender.sendMessage("Selection rejected: "+ex.getMessage());return true;}}
                     case "setspawn" -> {if(ring(player.getLocation())!=0){sender.sendMessage(message("twilight-plugin-11","Stand in the sanctuary."));return true;}travel.setLocation("entry.location",player.getLocation());}
                     case "setexit" -> {if(inWorld(player.getLocation())){sender.sendMessage(message("twilight-plugin-12","Exit must be outside Twilight."));return true;}travel.setLocation("exit",player.getLocation());}
                     case "addportal" -> {sender.sendMessage(portals.add(player.getLocation())?"Portal added.":"Stand in a combat ring.");return true;}

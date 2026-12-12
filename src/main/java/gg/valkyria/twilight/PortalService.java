@@ -74,7 +74,7 @@ final class PortalService implements Listener {
     private Location candidate(World w,int ring,List<Location> replacement){
         var radii=plugin.getConfig().getDoubleList("radii");
         double buffer=plugin.getConfig().getDouble("portals.minimum-boundary-distance",10);
-        double lo=radii.get(ring-1)+buffer,hi=radii.get(ring)-buffer;
+        double lo=(ring==1?0:radii.get(ring-2))+buffer,hi=radii.get(ring-1)-buffer;
         if(hi<=lo)return null;
         double cx=plugin.getConfig().getDouble("center.x"),cz=plugin.getConfig().getDouble("center.z");
         for(int i=0;i<256;i++){
@@ -88,7 +88,7 @@ final class PortalService implements Listener {
                 chunkLoadsRemaining--;
                 if(!w.loadChunk(x>>4,z>>4,false))continue;
             }
-            int y=w.getHighestBlockYAt(x,z)+1;
+            int y=plugin.combatSurfaceY(w,x,z);
             Location l=new Location(w,x+.5,y,z+.5);
             if(plugin.ring(l)!=ring||l.getBlock().isLiquid()||!l.getBlock().isPassable()||!l.clone().add(0,1,0).getBlock().isPassable())continue;
             var floor=l.clone().subtract(0,1,0).getBlock();
@@ -123,7 +123,7 @@ final class PortalService implements Listener {
         World w=Bukkit.getWorld(plugin.getConfig().getString("world","twilight"));if(w==null)return false;
         chunkLoadsRemaining=Math.max(0,Math.min(32,plugin.getConfig().getInt("portals.max-chunk-loads-per-rotation",16)));
         var replacement=new ArrayList<Location>();
-        for(int ring=1;ring<=4;ring++)for(int i=0;i<plugin.getConfig().getInt("portals.per-ring",2);i++){
+        for(int ring=1;ring<=3;ring++)for(int i=0;i<plugin.getConfig().getInt("portals.per-ring",2);i++){
             Location l=candidate(w,ring,replacement);
             if(l==null||replacement.stream().anyMatch(p->p.distanceSquared(l)<100))return false;
             replacement.add(l);
@@ -152,7 +152,7 @@ final class PortalService implements Listener {
         if(e instanceof org.bukkit.event.player.PlayerTeleportEvent||e.getTo()==null||!plugin.travelOpen()||plugin.ring(e.getTo())<=0)return;
         for(Location l:all())if(l.getWorld().equals(e.getTo().getWorld())&&l.distanceSquared(e.getTo())<=2.25){
             Player p=e.getPlayer();Bukkit.getScheduler().runTask(plugin,()->{
-                if(p.isOnline()&&p.getWorld().equals(l.getWorld())&&p.getLocation().distanceSquared(l)<=2.25&&all().contains(l)&&travel.extract(p,true))p.playSound(p.getLocation(),Sound.ENTITY_ENDERMAN_TELEPORT,1,1);
+                if(plugin.travelOpen()&&p.isOnline()&&p.getWorld().equals(l.getWorld())&&p.getLocation().distanceSquared(l)<=2.25&&all().contains(l)&&travel.extract(p,true))p.playSound(p.getLocation(),Sound.ENTITY_ENDERMAN_TELEPORT,1,1);
             });break;
         }
     }

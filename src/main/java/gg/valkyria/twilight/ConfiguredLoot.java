@@ -11,7 +11,7 @@ final class ConfiguredLoot {
     private final Map<String,LootTable<RewardItem>> tables=new HashMap<>();
     ConfiguredLoot(ConfigurationSection root) {
         if(root==null)return;
-        for(int ring=1;ring<=4;ring++) for(String type:List.of("normal","elite")) {
+        for(int ring=1;ring<=3;ring++) for(String type:List.of("normal","elite")) {
             String key=ring+"."+type;
             ConfigurationSection table=root.getConfigurationSection(key);
             if(table==null||!table.getBoolean("enabled",true))continue;
@@ -21,7 +21,7 @@ final class ConfiguredLoot {
                 ItemStack stack;
                 if(row.containsKey("factory")){
                     String factory=String.valueOf(row.get("factory"));
-                    if(factory.equals("booster")&&ring<3)throw new IllegalArgumentException("Booster rewards require ring 3 or 4");
+                    if(factory.equals("booster")&&ring<3)throw new IllegalArgumentException("Booster rewards require ring 3");
                     if((factory.equals("custom-item")||factory.equals("crate-key"))&&ring<2)throw new IllegalArgumentException("Custom equipment and keys require ring 2 or higher");
                     stack=SuiteRewards.preview(row);
                 }

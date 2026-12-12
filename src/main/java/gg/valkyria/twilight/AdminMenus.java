@@ -35,7 +35,7 @@ final class AdminMenus implements Listener {
     private String table(int ring,boolean elite){return "loot."+ring+"."+(elite?"elite":"normal");}
     void loot(Player p,boolean edit){
         Menu m=menu("tables",0,false,0,"",edit,27,"Twilight | Loot tables");
-        for(int ring=1;ring<=4;ring++)for(boolean elite:List.of(false,true)){
+        for(int ring=1;ring<=3;ring++)for(boolean elite:List.of(false,true)){
             String key=table(ring,elite);
             button(m,(ring-1)*2+(elite?1:0),elite?Material.GOLD_BLOCK:Material.CHEST,"Ring "+ring+" | "+(elite?"Elite":"Normal"),
             List.of("Entries: "+plugin.getConfig().getMapList(key+".entries").size(),plugin.getConfig().getBoolean(key+".enabled",true)?"Enabled":"Disabled"),"table:"+ring+":"+elite);
@@ -166,7 +166,7 @@ final class AdminMenus implements Listener {
             Material material=Material.matchMaterial(value);if(material==null||material.isAir()||!material.isItem())material=Material.GRAY_DYE;
             button(m,10+i,material,slot,List.of("Current: "+value,"Left: copy main hand material","Right: empty slot","Shift-click: restore default"),"slot:"+slot);
         }
-        for(int r=1;r<=4;r++)button(m,r-1,Material.COMPASS,"Ring "+r,List.of(),"ring:"+r);
+        for(int r=1;r<=3;r++)button(m,r-1,Material.COMPASS,"Ring "+r,List.of(),"ring:"+r);
         button(m,26,Material.ARROW,"Back",List.of(),"back");p.openInventory(m.getInventory());
     }
     private List<Map<String,Object>> copyEffects(String mob){
@@ -190,7 +190,7 @@ final class AdminMenus implements Listener {
     void rings(Player p){
         Menu m=menu("rings",0,false,0,"",true,27,"Twilight | Ring boundaries");
         var radii=plugin.getConfig().getDoubleList("radii");
-        for(int i=0;i<radii.size();i++)button(m,i,Material.COMPASS,i==0?"Sanctuary":"Ring "+i,List.of("Outer radius: "+radii.get(i),"Left +10 / Right -10","Shift: 100 blocks","Close and evacuate before editing"),"radius:"+i);
+        for(int i=0;i<radii.size();i++)button(m,i,Material.COMPASS,"Ring "+(i+1),List.of("Outer radius: "+radii.get(i),"Left +10 / Right -10","Shift: 100 blocks","Close and evacuate before editing"),"radius:"+i);
         p.openInventory(m.getInventory());
     }
     void portals(Player p){
@@ -257,7 +257,7 @@ final class AdminMenus implements Listener {
                     else if(old instanceof Number n){
                         double step=Set.of("speed","heal-fraction","rage-threshold","rage-damage","rage-speed","strike-multiplier").contains(field)?.01:1;
                         double v=n.doubleValue()+(e.isRightClick()?-1:1)*step*(e.isShiftClick()?10:1);
-                        if(field.equals("min-ring"))v=Math.max(1,Math.min(4,v));
+                        if(field.equals("min-ring"))v=Math.max(1,Math.min(3,v));
                         else if(field.equals("speed"))v=Math.max(.01,Math.min(1,v));
                         else if(Set.of("heal-fraction","rage-threshold").contains(field))v=Math.max(.01,Math.min(1,v));
                         else v=Math.max(0,Math.min(10000,v));
