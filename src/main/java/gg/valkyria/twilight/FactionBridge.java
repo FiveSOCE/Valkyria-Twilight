@@ -9,6 +9,13 @@ final class FactionBridge {
         return null;
     }
     boolean ready(){return registration()!=null;}
+    boolean worldExcluded(String world){
+        var r=registration();
+        return world!=null&&!world.isBlank()&&r!=null
+                &&r.getPlugin() instanceof org.bukkit.plugin.java.JavaPlugin plugin
+                &&plugin.isEnabled()
+                &&plugin.getConfig().getStringList("excluded-worlds").stream().anyMatch(world::equalsIgnoreCase);
+    }
     boolean canFight(UUID first,UUID second){
         var r=registration();if(r==null)return false;
         try{
