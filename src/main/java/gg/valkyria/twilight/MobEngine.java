@@ -37,6 +37,11 @@ final class MobEngine implements Listener {
             if(!e.isValid()||e.isDead()){abilities.remove(e.getUniqueId());it.remove();continue;}
             if(players.stream().noneMatch(p->p.getLocation().distanceSquared(e.getLocation())<=despawn*despawn)){e.remove();abilities.remove(e.getUniqueId());it.remove();continue;}
             if(plugin.ring(e.getLocation())!=t.ring())e.teleport(t.origin());
+            if(e instanceof Mob mob){
+                Player target=players.stream().filter(p->plugin.ring(p.getLocation())==t.ring()&&p.getLocation().distanceSquared(e.getLocation())<=32*32&&e.hasLineOfSight(p)).min(Comparator.comparingDouble(p->p.getLocation().distanceSquared(e.getLocation()))).orElse(null);
+                if(target!=null&&(mob.getTarget()==null||!mob.getTarget().equals(target)))mob.setTarget(target);
+                else if(target==null&&mob.getTarget() instanceof Player)mob.setTarget(null);
+            }
             abilities.tick(t);
         }
         if(!plugin.mobOpen())return;
@@ -111,7 +116,7 @@ final class MobEngine implements Listener {
         if(c==null||c.getInt("min-ring")>ring||!loot.available(ring,elite))return false;
         var stats=new MobStats(c.getDouble("health"),c.getDouble("damage"),c.getDouble("speed"),c.getInt("xp")).scale(multipliers("rings."+ring),elite?multipliers("elite"):new MobStats.Multipliers(1,1,1,1));
         EntityType entityType=EntityType.valueOf(c.getString("entity"));
-        Entity spawned=loc.getWorld().spawnEntity(loc,entityType);
+        Entity spawned=loc.getWorld().spawnEntity(loc,entityType,CreatureSpawnEvent.SpawnReason.CUSTOM);
         if(!(spawned instanceof LivingEntity e)||!e.isValid()){spawned.remove();return false;}
         e.getPersistentDataContainer().set(marker,PersistentDataType.BYTE,(byte)1);
         set(e,Attribute.MAX_HEALTH,stats.health());
