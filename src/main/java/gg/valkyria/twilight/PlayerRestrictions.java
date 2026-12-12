@@ -26,9 +26,9 @@ final class PlayerRestrictions implements Listener {
             }
             int ring=plugin.ring(p.getLocation());
             String label=ring==0?"Sanctuary":ring<0?"Outside boundary":"Ring "+ring+(RingLayout.pvp(ring)?" | PvPvE":" | PvE");
-            p.sendActionBar(Component.text(plugin.message("ring-actionbar","Twilight | {ring}",Map.of("ring",label))));
+            p.sendActionBar(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(plugin.message("ring-actionbar","&5&lTwilight &8| &f{ring}",Map.of("ring",label))));
             Integer before=lastRing.put(p.getUniqueId(),ring);
-            if(before!=null&&before!=ring)p.sendMessage(plugin.message("ring-enter","You entered {ring}.",Map.of("ring",label)));
+            if(before!=null&&before!=ring)p.sendMessage(plugin.message("ring-enter","&5&lValkyria &8>> &7You have entered &5{ring}&7.",Map.of("ring",label)));
         }
         lastRing.keySet().retainAll(present);
     }
