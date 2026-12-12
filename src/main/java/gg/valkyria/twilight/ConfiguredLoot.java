@@ -34,7 +34,6 @@ final class ConfiguredLoot {
                 if(stack.getType().isAir())throw new IllegalArgumentException("Air reward in "+key);
                 int min=integer(row,"min",1),max=integer(row,"max",min);
                 if(row.containsKey("factory")&&(min!=1||max!=1))throw new IllegalArgumentException("Factory rewards must have min=max=1");
-                if(!row.containsKey("factory")&&stack.hasItemMeta()&&stack.getItemMeta().getPersistentDataContainer().getKeys().stream().anyMatch(k->!k.getNamespace().equals("minecraft")))throw new IllegalArgumentException("Plugin-tagged items require a native reward factory");
                 if(max>stack.getMaxStackSize())throw new IllegalArgumentException("Reward exceeds stack size in "+key);
                 entries.add(new LootTable.Entry<>(new RewardItem(stack,Boolean.TRUE.equals(row.get("rare")),row.containsKey("factory")?Map.copyOf(row):null),number(row,"weight",1),min,max));
             }
