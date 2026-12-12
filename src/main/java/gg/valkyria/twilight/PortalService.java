@@ -20,6 +20,22 @@ final class PortalService implements Listener {
     private int chunkLoadsRemaining;
     private String lastReset="";
     private final Map<Location,org.bukkit.entity.TextDisplay> holograms=new HashMap<>();
+    private final Map<Location,List<org.bukkit.entity.BlockDisplay>> frames=new HashMap<>();
+    private void removeFrame(List<org.bukkit.entity.BlockDisplay> frame){frame.forEach(org.bukkit.entity.Entity::remove);}
+    private void refreshFrames(){
+        var locations=new HashSet<>(all());
+        for(var it=frames.entrySet().iterator();it.hasNext();){var entry=it.next();if(!locations.contains(entry.getKey())||entry.getValue().stream().anyMatch(d->!d.isValid())){removeFrame(entry.getValue());it.remove();}}
+        for(Location l:locations){
+            if(frames.containsKey(l)||!l.getWorld().isChunkLoaded(l.getBlockX()>>4,l.getBlockZ()>>4))continue;
+            var frame=new ArrayList<org.bukkit.entity.BlockDisplay>();
+            for(int x=-1;x<=1;x++)for(int y=0;y<=3;y++){
+                boolean border=x!=0||y==0||y==3;
+                Location at=l.clone().add(x-.5,y,-.5);
+                frame.add(l.getWorld().spawn(at,org.bukkit.entity.BlockDisplay.class,d->{d.setBlock((border?Material.CRYING_OBSIDIAN:Material.PURPLE_STAINED_GLASS).createBlockData());d.setPersistent(false);d.setBrightness(new org.bukkit.entity.Display.Brightness(15,15));}));
+            }
+            frames.put(l,frame);
+        }
+    }
     PortalService(TwilightPlugin plugin,TravelService travel){
         this.plugin=plugin;this.travel=travel;file=new File(plugin.getDataFolder(),"portals.yml");
         var y=YamlConfiguration.loadConfiguration(file);
@@ -43,7 +59,7 @@ final class PortalService implements Listener {
         var y=new YamlConfiguration();y.set("active",List.of());y.set("permanent",permanent);y.set("next-rotation",0L);y.set("last-reset",id);
         saveAtomic(y);close();active.clear();nextRotation=0;warned=false;lastReset=id;
     }
-    void close(){holograms.values().forEach(org.bukkit.entity.Entity::remove);holograms.clear();}
+    void close(){holograms.values().forEach(org.bukkit.entity.Entity::remove);holograms.clear();frames.values().forEach(this::removeFrame);frames.clear();}
     void switchWorld()throws IOException{
         var y=new YamlConfiguration();y.set("active",List.of());y.set("permanent",List.of());y.set("next-rotation",0L);y.set("last-reset",lastReset);
         saveAtomic(y);close();active.clear();permanent.clear();nextRotation=0;warned=false;
@@ -57,8 +73,8 @@ final class PortalService implements Listener {
         }
         for(Location l:locations){
             if(!l.getWorld().isChunkLoaded(l.getBlockX()>>4,l.getBlockZ()>>4)||holograms.containsKey(l))continue;
-            var display=l.getWorld().spawn(l.clone().add(0,2.3,0),org.bukkit.entity.TextDisplay.class,d->{
-                d.text(Component.text(plugin.message("portal-hologram","EXTRACTION PORTAL | Ring {ring}",Map.of("ring",Integer.toString(plugin.ring(l))))));
+            var display=l.getWorld().spawn(l.clone().add(0,4.3,0),org.bukkit.entity.TextDisplay.class,d->{
+                d.text(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(plugin.message("portal-hologram","&5&lEXTRACTION PORTAL\n&7Ring &f{ring}\n&aWalk through to extract",Map.of("ring",Integer.toString(plugin.ring(l)))).replace("\\n","\n")));
                 d.setBillboard(org.bukkit.entity.Display.Billboard.CENTER);d.setPersistent(false);d.setSeeThrough(false);
             });
             holograms.put(l,display);
@@ -131,12 +147,12 @@ final class PortalService implements Listener {
         long next=System.currentTimeMillis()+Math.max(1,plugin.getConfig().getLong("portals.rotation-seconds",1800))*1000;
         var y=new YamlConfiguration();y.set("active",replacement);y.set("permanent",permanent);y.set("next-rotation",next);y.set("last-reset",lastReset);
         try{saveAtomic(y);}catch(IOException ex){plugin.getLogger().severe("Portal rotation persistence failed: "+ex.getMessage());return false;}
-        active.clear();active.addAll(replacement);nextRotation=next;warned=false;
+        close();active.clear();active.addAll(replacement);nextRotation=next;warned=false;
         for(Player p:w.getPlayers()){p.sendMessage(plugin.message("portal-service-2","Twilight extraction portals have relocated."));list(p);}return true;
     }
     void tick(){
         if(!plugin.travelOpen()){close();return;}
-        refreshHolograms();
+        refreshHolograms();refreshFrames();
         long now=System.currentTimeMillis();
         if(now>=nextRotation){if(!rotate())nextRotation=now+10000;}
         else if(!warned&&nextRotation-now<=plugin.getConfig().getLong("portals.warning-seconds",60)*1000){
