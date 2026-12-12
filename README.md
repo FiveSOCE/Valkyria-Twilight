@@ -53,7 +53,7 @@ Three horizontal gameplay rings with configurable centre/radii. The floating san
 | Sorcerer | 3 | 50 | 8 | .23 | 40 | Delayed blast |
 | Berserker | 3 | 80 | 12 | .28 | 50 | Low-health rage |
 
-Default pack 6; global cap 250; local caps 30/45/60; attempts every 5s; distances 15–35, despawn 75; elite chances 2/8/20%. Per-ring/elite scaling, custom equipment and permanent potion effects. Normal one roll, elite two rolls by default, final player-attributed hit only; no vanilla equipment drops. Six independent normal/elite tables. Empty/disabled table suppresses corresponding spawn. Default tables contain vanilla starter loot; set custom rates before production. Reward delivery active backpack → inventory → public ground. Rare rewards broadcast, log, count and publish Discord notification.
+Default pack 4; global cap 150; local caps 24/24/30; attempts every 5s; distances 9–28, despawn 75; elite chances 2/8/20%. Per-ring/elite scaling, custom equipment and permanent potion effects. Normal one roll, elite two rolls by default, final player-attributed hit only; no vanilla equipment drops. Six independent normal/elite tables. Empty/disabled table suppresses corresponding spawn. Default tables contain expanded vanilla loot. Ring health multipliers are 1/4/10, elite 2x. Use /vtz importloot preview then /vtz importloot confirm while closed and empty to append bundled vanilla rewards and native unopened runes, money notes, XP vouchers, spawners, keys and boosters. Existing entries are preserved and unavailable providers skipped. A configuration backup is created before confirmation. Reward delivery active backpack → inventory → public ground. Rare rewards broadcast, log, count and publish Discord notification.
 
 Shift-click an item from your inventory in an administrative loot table, or use Add held item, to open an item snapshot draft. Edit weight, minimum/maximum quantity and rare announcement, then Save reward. The original item is not consumed. Snapshots preserve the complete ItemStack, including custom enchantments and plugin metadata; reward rolls clone the snapshot and apply the configured quantity. Items with unique identifiers or externally stored state may not support safe duplication; use native factories for those when fresh issuance is required. Native factories remain optional and require weight > 0 and min/max = 1.
 
@@ -61,6 +61,7 @@ Shift-click an item from your inventory in an administrative loot table, or use 
 |---|---|---|
 | spawner | id (entity), spawner-stack | 1–3 |
 | rune | id, level | 1–3 |
+| unopened-rune | level (1–3) | 1–3 |
 | money-note | value | 1–3 |
 | xp-voucher | value (native XP levels) | 1–3 |
 | custom-item | id | 2–3 |
@@ -92,6 +93,7 @@ Admin root `valkyriatwilight.admin` (default op) grants child permissions below.
 | /vtz rotateportals | valkyriatwilight.admin.rotateportals | Rotate random portals; preserve previous set on failure. |
 | /vtz portals | valkyriatwilight.admin.portals | Portal administration GUI (console lists coordinates). |
 | /vtz debug | valkyriatwilight.admin.debug | Integration diagnostics. |
+| /vtz importloot preview/confirm | valkyriatwilight.admin.importloot | Append expanded loot preset while closed and empty. |
 | /vtz loot | valkyriatwilight.admin.loot | Edit six loot tables and factory rewards. |
 | /vtz mobs | valkyriatwilight.admin.mobs | Edit mob stats, equipment and effects. |
 | /vtz setsafezone | valkyriatwilight.admin.setsafezone | Define the floating sanctuary from a WorldEdit/FAWE cuboid. |
