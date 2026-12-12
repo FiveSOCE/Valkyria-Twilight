@@ -30,6 +30,7 @@ permissions:
       valkyriatwilight.admin.portals: true
       valkyriatwilight.admin.debug: true
       valkyriatwilight.admin.loot: true
+      valkyriatwilight.admin.importloot: true
       valkyriatwilight.admin.mobs: true
       valkyriatwilight.admin.setspawn: true
       valkyriatwilight.admin.setsafezone: true
@@ -81,4 +82,7 @@ permissions:
     default: false
 
   valkyriatwilight.admin.setsafezone:
+    default: false
+
+  valkyriatwilight.admin.importloot:
     default: false
