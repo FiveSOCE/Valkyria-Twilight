@@ -36,7 +36,7 @@ final class ZoneProtection implements Listener {
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
     public void glide(EntityToggleGlideEvent e){if(e.getEntity() instanceof Player p&&restricted(p)&&e.isGliding())e.setCancelled(true);}
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
-    public void spawn(CreatureSpawnEvent e){if(zone(e.getLocation())&&(plugin.ring(e.getLocation())==0||e.getSpawnReason()!=CreatureSpawnEvent.SpawnReason.CUSTOM))e.setCancelled(true);}
+    public void spawn(CreatureSpawnEvent e){if(zone(e.getLocation())&&(plugin.ring(e.getLocation())<=0||e.getSpawnReason()!=CreatureSpawnEvent.SpawnReason.CUSTOM||!e.getEntity().getPersistentDataContainer().has(new org.bukkit.NamespacedKey(plugin,"twilight_mob"),org.bukkit.persistence.PersistentDataType.BYTE)))e.setCancelled(true);}
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
     public void terrain(EntityChangeBlockEvent e){if(zone(e.getBlock().getLocation())&&!(e.getEntity() instanceof Player p&&bypass(p)))e.setCancelled(true);}
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
