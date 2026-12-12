@@ -42,14 +42,14 @@ rings:
   3: {health: 3, damage: 2.5, speed: 1.15, xp: 4}
 elite: {health: 2, damage: 1.75, speed: 1.15, xp: 2.75, loot-rolls: 2, ability-strength: 1.5, cooldown: 0.8}
 mobs:
-  warrior: {entity: ZOMBIE, min-ring: 1, health: 40, damage: 6, speed: 0.23, xp: 35, cooldown: 20, weakness-seconds: 3}
-  archer: {entity: SKELETON, min-ring: 1, health: 30, damage: 5, speed: 0.25, xp: 20, cooldown: 15, arrows: 5}
-  assassin: {entity: WITHER_SKELETON, min-ring: 2, health: 30, damage: 9, speed: 0.35, xp: 30, cooldown: 15, strike-multiplier: 1.25}
-  guardian: {entity: IRON_GOLEM, min-ring: 2, health: 100, damage: 10, speed: 0.18, xp: 40, cooldown: 20, radius: 4, slam-damage: 6, knockback: 1}
-  priest: {entity: WITCH, min-ring: 3, health: 40, damage: 4, speed: 0.23, xp: 35, cooldown: 20, radius: 5, heal-fraction: 0.05}
-  sorcerer: {entity: EVOKER, min-ring: 3, health: 50, damage: 8, speed: 0.23, xp: 40, cooldown: 15, radius: 3, blast-damage: 8, warning-seconds: 2}
-  stalker: {entity: SPIDER, min-ring: 1, health: 25, damage: 5, speed: 0.32, xp: 15, cooldown: 15, radius: 3, slow-seconds: 3}
-  berserker: {entity: PIGLIN_BRUTE, min-ring: 3, health: 80, damage: 12, speed: 0.28, xp: 50, rage-threshold: 0.2, rage-damage: 0.15, rage-speed: 0.15}
+  warrior: {entity: ZOMBIE, min-ring: 1, health: 160, damage: 6, speed: 0.23, xp: 35, cooldown: 20, weakness-seconds: 3}
+  archer: {entity: SKELETON, min-ring: 1, health: 120, damage: 5, speed: 0.25, xp: 20, cooldown: 15, arrows: 5}
+  assassin: {entity: WITHER_SKELETON, min-ring: 2, health: 150, damage: 9, speed: 0.35, xp: 30, cooldown: 15, strike-multiplier: 1.25}
+  guardian: {entity: IRON_GOLEM, min-ring: 2, health: 300, damage: 10, speed: 0.18, xp: 40, cooldown: 20, radius: 4, slam-damage: 6, knockback: 1}
+  priest: {entity: WITCH, min-ring: 3, health: 160, damage: 4, speed: 0.23, xp: 35, cooldown: 20, radius: 5, heal-fraction: 0.05}
+  sorcerer: {entity: EVOKER, min-ring: 3, health: 200, damage: 8, speed: 0.23, xp: 40, cooldown: 15, radius: 3, blast-damage: 8, warning-seconds: 2}
+  stalker: {entity: SPIDER, min-ring: 1, health: 100, damage: 5, speed: 0.32, xp: 15, cooldown: 15, radius: 3, slow-seconds: 3}
+  berserker: {entity: PIGLIN_BRUTE, min-ring: 3, health: 300, damage: 12, speed: 0.28, xp: 50, rage-threshold: 0.2, rage-damage: 0.15, rage-speed: 0.15}
 
 # Starter vanilla rewards only; signed custom rewards must be added via suite APIs.
 loot:
