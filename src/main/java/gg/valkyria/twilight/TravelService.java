@@ -50,13 +50,13 @@ final class TravelService implements Listener {
         Location spawn=location("entry.location");
         if(spawn==null||plugin.ring(spawn)!=0){p.sendMessage(plugin.message("travel-service-3","Twilight sanctuary is not configured."));return false;}
         int seconds=Math.max(0,plugin.getConfig().getInt("entry.warmup-seconds",5));
-        p.sendMessage(plugin.message("entry-countdown","Entering Twilight in {seconds} seconds. Do not move.",Map.of("seconds",Integer.toString(seconds))));
+        p.sendMessage(plugin.message("entry-countdown","&5&lValkyria &8>> &7Teleporting to &5&lTwilight &7in &f{seconds} &7seconds. Do not move.",Map.of("seconds",Integer.toString(seconds))));
         pending.put(id,Bukkit.getScheduler().runTaskLater(plugin,()->{
             pending.remove(id);
             if(!p.isOnline()||p.isDead()||combat.tagged(id)||!plugin.canEnter(p))return;
             Location current=location("entry.location");
             if(current==null||plugin.ring(current)!=0||!current.equals(spawn))return;
-            if(transfer(p,current))cooldown.put(id,System.currentTimeMillis()+Math.max(0,plugin.getConfig().getInt("entry.cooldown-seconds",30))*1000L);
+            if(transfer(p,current)){cooldown.put(id,System.currentTimeMillis()+Math.max(0,plugin.getConfig().getInt("entry.cooldown-seconds",30))*1000L);p.sendMessage(plugin.message("entry-success","&5&lValkyria &8>> &7Welcome to &5&lTwilight&7."));}
         },Math.max(1,seconds*20L)));return true;
     }
     boolean extract(Player p,boolean portal){
@@ -75,7 +75,7 @@ final class TravelService implements Listener {
         if(!transfer(p,exit))return false;
         combat.clear(p.getUniqueId());return true;
     }
-    void cancel(Player p){var t=pending.remove(p.getUniqueId());if(t!=null){t.cancel();p.sendMessage(plugin.message("travel-service-6","Twilight entry cancelled."));}}
+    void cancel(Player p){var t=pending.remove(p.getUniqueId());if(t!=null){t.cancel();p.sendMessage(plugin.message("travel-service-6","&5&lValkyria &8>> &cTwilight teleport cancelled."));}}
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
     public void move(PlayerMoveEvent e){
         if(e.getTo()==null)return;
