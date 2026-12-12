@@ -69,14 +69,15 @@ final class ZoneProtection implements Listener {
         if(!zone(e.getFrom())||e.getTo()==null||bypass(e.getPlayer()))return;
         if(!zone(e.getTo())||plugin.ring(e.getTo())<0|| (RingLayout.pvp(plugin.ring(e.getFrom()))&&!RingLayout.pvp(plugin.ring(e.getTo()))&&plugin.combat().tagged(e.getPlayer().getUniqueId())))e.setCancelled(true);
     }
+    @EventHandler(priority=EventPriority.HIGHEST)
+    public void pearl(ProjectileLaunchEvent e){
+        if(e.getEntity() instanceof EnderPearl && e.getEntity().getShooter() instanceof Player p && zone(p.getLocation()))e.setCancelled(true);
+    }
     @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
     public void teleport(PlayerTeleportEvent e){
+        if(e.getCause()==PlayerTeleportEvent.TeleportCause.ENDER_PEARL&&(zone(e.getFrom())||zone(e.getTo()))){e.setCancelled(true);return;}
         if(bypass(e.getPlayer()))return;
         if(plugin.travel().authorized(e.getPlayer(),e.getTo()))return;
-        if(zone(e.getFrom())&&zone(e.getTo())&&e.getCause()==PlayerTeleportEvent.TeleportCause.ENDER_PEARL&&plugin.ring(e.getTo())>=0){
-            if(RingLayout.pvp(plugin.ring(e.getFrom()))&&!RingLayout.pvp(plugin.ring(e.getTo()))&&plugin.combat().tagged(e.getPlayer().getUniqueId()))e.setCancelled(true);
-            return;
-        }
         if(zone(e.getFrom())||zone(e.getTo()))e.setCancelled(true);
     }
 }

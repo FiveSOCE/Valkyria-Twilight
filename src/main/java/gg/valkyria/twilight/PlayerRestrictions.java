@@ -41,7 +41,7 @@ final class PlayerRestrictions implements Listener {
         String canonical=registered==null?root:registered.getName().toLowerCase(Locale.ROOT);
         boolean allowed=ALLOWED.contains(root)&&ALLOWED.contains(canonical);
         if(root.equals("f")||root.equals("factions")||canonical.equals("f")||canonical.equals("factions"))
-            allowed=tokens.length>1&&Set.of("chat","c","who","show","info","list","map","top").contains(tokens[1]);
+            allowed=tokens.length>1&&Set.of("chat","c","who","show","info","list","top").contains(tokens[1]);
         if(canonical.equals("backpack")&&tokens.length>1)allowed=false;
         if(!allowed){e.setCancelled(true);e.getPlayer().sendMessage(plugin.message("restricted-command","That command is unavailable in Twilight."));}
     }
