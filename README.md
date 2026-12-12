@@ -24,7 +24,7 @@ The link is populated by successful main-branch CI. This is a staging/prerelease
 
 1. Install matching dependencies and JAR; start the server, keep closed.
 2. Import and load map using server tooling. Set `world: twilight` in config or run `/vtz setworld <loaded-world>` from outside the selected world, while both worlds empty and zone closed.
-3. Grant trusted setup staff bypass permission. Stand at centre and run `/vtz setcenter`, then stand in sanctuary and run `/vtz setspawn`. Set outside extraction with `/vtz setexit` or configure Core `shared-spawn`. Explicit exit overrides Core.
+3. Add the selected world to `excluded-worlds` in `plugins/ValkyriaFactions/config.yml`, then reload Factions. Grant trusted setup staff bypass permission. Stand at centre and run `/vtz setcenter`, select the floating sanctuary cuboid with WorldEdit/FAWE and run `/vtz setsafezone`, then stand in sanctuary and run `/vtz setspawn`. Set outside extraction with `/vtz setexit` or configure Core `shared-spawn`. Explicit exit overrides Core.
 4. Configure ring radii, loot tables and structure exclusions. Run /vtz rotateportals and /vtz debug.
 5. On isolated staging server use development.travel-testing and development.mob-testing as needed (reload via restart; /vtz reload disables test flags). Test the checklist below.
 6. Close the zone, set production.live-tests-approved: true only after actual staging tests; restart or reload while closed; console /vtz enable. Public entry is conditional on required services and valid locations. Never bypass approval on a live server.
@@ -33,13 +33,12 @@ The link is populated by successful main-branch CI. This is a staging/prerelease
 
 | Zone | Radius (blocks) | Rules |
 |---|---:|---|
-| Sanctuary | 0–100 | No combat |
-| Ring 1 | 100–300 | PvE |
-| Ring 2 | 300–550 | PvE |
-| Ring 3 | 550–900 | PvPvE |
-| Ring 4 | 900–1300 | PvPvE |
+| Sanctuary | Separate 3D cuboid above Ring 1 | No combat |
+| Ring 1 | 0–75 | PvE |
+| Ring 2 | 75–150 | PvPvE |
+| Ring 3 | 150–250 | PvPvE |
 
-Horizontal radial geometry, configurable centre/radii. Entry free, 5s warmup, 30s cooldown, movement/damage cancellation, combat-tag restriction. Extract via sanctuary or portal; successful portal extraction clears combat tag. Flight/gliding blocked; block editing, fishing, chorus fruit, terrain explosions, ender chest access and unapproved commands restricted. Pearls within zone subject to combat boundary restrictions. Same faction friendly fire prevented. Existing suite cooldowns and combat restrictions still apply. Staff bypass is privileged. Death drops inventory, armour, offhand and linked backpack contents, clears retained XP and respawns outside. Combat logout uses CombatTag escrow and recovery journal; interrupted transactions require staff reconciliation, not automatic replay.
+Three horizontal gameplay rings with configurable centre/radii. The floating sanctuary is a separate cuboid; terrain underneath remains Ring 1. Initial drop into Ring 1 has one-use fall protection and returning to the sanctuary from below is blocked. Entry free, 5s warmup, 30s cooldown, movement/damage cancellation, combat-tag restriction. Extract via sanctuary or portal; successful portal extraction clears combat tag. Flight/gliding blocked; block editing, fishing, chorus fruit, terrain explosions, ender chest access and unapproved commands restricted. Ender pearls are blocked throughout Twilight. Faction membership, chat, management, power regeneration and death power loss remain active; territory commands and protections are disabled by Factions. Same faction friendly fire prevented. Existing suite cooldowns and combat restrictions still apply. Staff bypass is privileged. Death drops inventory, armour, offhand and linked backpack contents, clears retained XP and respawns outside. Combat logout uses CombatTag escrow and recovery journal; interrupted transactions require staff reconciliation, not automatic replay.
 
 ## Mobs and rewards
 
@@ -52,31 +51,31 @@ Horizontal radial geometry, configurable centre/radii. Entry free, 5s warmup, 30
 | Guardian | 2 | 100 | 10 | .18 | 40 | Slam/knockback |
 | Priest | 3 | 40 | 4 | .23 | 35 | Nearby mob healing |
 | Sorcerer | 3 | 50 | 8 | .23 | 40 | Delayed blast |
-| Berserker | 4 | 80 | 12 | .28 | 50 | Low-health rage |
+| Berserker | 3 | 80 | 12 | .28 | 50 | Low-health rage |
 
-Default pack 12; global cap 1000; local caps 70/70/90/100; attempts every 5s; distances 15–35, despawn 105; elite chances 2/5/10/20%. Per-ring/elite scaling, custom equipment and permanent potion effects. Normal one roll, elite two rolls by default, final player-attributed hit only; no vanilla equipment drops. Eight independent normal/elite tables. Empty/disabled table suppresses corresponding spawn. Default tables contain vanilla starter loot; set custom rates before production. Reward delivery active backpack → inventory → public ground. Rare rewards broadcast, log, count and publish Discord notification.
+Default pack 6; global cap 250; local caps 30/45/60; attempts every 5s; distances 15–35, despawn 75; elite chances 2/8/20%. Per-ring/elite scaling, custom equipment and permanent potion effects. Normal one roll, elite two rolls by default, final player-attributed hit only; no vanilla equipment drops. Six independent normal/elite tables. Empty/disabled table suppresses corresponding spawn. Default tables contain vanilla starter loot; set custom rates before production. Reward delivery active backpack → inventory → public ground. Rare rewards broadcast, log, count and publish Discord notification.
 
 Factory rows require weight > 0 and min/max = 1. Fresh native issuance per roll, no copied plugin-tagged identities.
 
 | factory | Fields | Rings |
 |---|---|---|
-| spawner | id (entity), spawner-stack | 1–4 |
-| rune | id, level | 1–4 |
-| money-note | value | 1–4 |
-| xp-voucher | value (native XP levels) | 1–4 |
-| custom-item | id | 2–4 |
-| crate-key | id | 2–4 |
-| booster | id (channel), multiplier, seconds | 3–4 |
+| spawner | id (entity), spawner-stack | 1–3 |
+| rune | id, level | 1–3 |
+| money-note | value | 1–3 |
+| xp-voucher | value (native XP levels) | 1–3 |
+| custom-item | id | 2–3 |
+| crate-key | id | 2–3 |
+| booster | id (channel), multiplier, seconds | 3 |
 
 Example: `{factory: booster, id: xp, multiplier: 2.0, seconds: 1800, weight: 0.1, min: 1, max: 1, rare: true}`. Use actual provider IDs. Rank/perk vouchers excluded from custom item factory. Loot GUI supports native factories via private intercepted chat input, weight/quantity/rarity edits, pagination and toggles. Factory issuance failure is logged, not silently replaced with counterfeit items.
 
 ## Portals
 
-Two random portals per ring, rotate every 1800s, warning 60s; permanent admin portals additional. Holograms/particles, coordinates, instant extraction. Existing chunks only; bounded synchronous loads (default 16, max 32), no new terrain generation. Structure material heuristic and explicit rectangular exclusion regions; imported structures require manual exclusions for reliable avoidance. Rotation preserves old set on failure. World changes clear old portal and sanctuary locations; recreate them. Benchmark chunk loads on host.
+Six random portals (two per ring), rotate every 1800s, warning 60s; permanent admin portals additional. Holograms/particles, coordinates, instant extraction. Existing chunks only; bounded synchronous loads (default 16, max 32), no new terrain generation. Structure material heuristic and explicit rectangular exclusion regions; imported structures require manual exclusions for reliable avoidance. Rotation preserves old set on failure. World changes clear old portal and sanctuary locations; recreate them. Benchmark chunk loads on host.
 
 ## Commands and permissions
 
-Player commands: /twilight (alias /tz), /twilight leave, /twilight info, /twilight portals, /twilight loot, /twilight stats [lifetime], /twilight top [metric] [lifetime]. All require `valkyriatwilight.use` (default true). Metrics: mob_kills, ring_1_kills, ring_2_kills, ring_3_kills, ring_4_kills, elite_kills, player_kills, deaths, extractions, time_seconds, rare_rewards.
+Player commands: /twilight (alias /tz), /twilight leave, /twilight info, /twilight portals, /twilight loot, /twilight stats [lifetime], /twilight top [metric] [lifetime]. All require `valkyriatwilight.use` (default true). Metrics: mob_kills, ring_1_kills, ring_2_kills, ring_3_kills, elite_kills, player_kills, deaths, extractions, time_seconds, rare_rewards.
 
 Admin root `valkyriatwilight.admin` (default op) grants child permissions below. Root permission is required even when individual nodes are granted; GUI checks root. `valkyriatwilight.bypass` defaults false.
 
@@ -93,8 +92,9 @@ Admin root `valkyriatwilight.admin` (default op) grants child permissions below.
 | /vtz rotateportals | valkyriatwilight.admin.rotateportals | Rotate random portals; preserve previous set on failure. |
 | /vtz portals | valkyriatwilight.admin.portals | Portal administration GUI (console lists coordinates). |
 | /vtz debug | valkyriatwilight.admin.debug | Integration diagnostics. |
-| /vtz loot | valkyriatwilight.admin.loot | Edit eight loot tables and factory rewards. |
+| /vtz loot | valkyriatwilight.admin.loot | Edit six loot tables and factory rewards. |
 | /vtz mobs | valkyriatwilight.admin.mobs | Edit mob stats, equipment and effects. |
+| /vtz setsafezone | valkyriatwilight.admin.setsafezone | Define the floating sanctuary from a WorldEdit/FAWE cuboid. |
 | /vtz setspawn | valkyriatwilight.admin.setspawn | Set sanctuary spawn at your position. |
 | /vtz setexit | valkyriatwilight.admin.setexit | Set outside extraction location. |
 | /vtz addportal | valkyriatwilight.admin.addportal | Add permanent portal at your position. |
@@ -104,7 +104,7 @@ Admin root `valkyriatwilight.admin` (default op) grants child permissions below.
 
 ## Configuration and persistence
 
-- config.yml: world, centre, radii, entry, exit, portals, spawning, rings, elite, mobs, loot, production/development gates, discord.route, messages, gui-titles, gui-text.
+- config.yml: world, centre, radii, sanctuary, entry, exit, portals, spawning, rings, elite, mobs, loot, production/development gates, discord.route, messages, gui-titles, gui-text.
 - Per-ring equipment: mobs.<type>.equipment.<ring>.<slot> (material or AIR; helmet/chestplate/leggings/boots/main-hand/off-hand). Effects: mobs.<type>.effects rows type (namespaced potion effect) and amplifier 0–10. Changes affect new mobs.
 - GUI titles support {title}, {mob}, {ring}; button text supports {name}, {lore}. Dynamic gameplay templates include {seconds}, {player}, {reward}, {ring}, {elite}, {x}, {y}, {z}. Some internal diagnostics and reward display text remain fixed.
 - statistics.db (WAL): seasonal/lifetime counters, reset journal; portals.yml: persisted random/permanent coordinates. Back up with server stopped.
@@ -118,7 +118,7 @@ Admin root `valkyriatwilight.admin` (default op) grants child permissions below.
 - Logout survive, kill, timeout, restart, duplicate backpack IDs, failed persistence, staff recovery, XP and statistics; confirm no duplicated drops. Never replay ambiguous transactions blindly.
 - Portal rotation on empty imported world, structure exclusions, persistence and failure recovery; benchmark chunk loads.
 - Seasonal reset with escrow outstanding, restart, preserve lifetime and permanent data; do not restore worlds while unresolved escrow remains.
-- Load test up to configured 1000 mobs and measure MSPT/TPS, memory and database backlog.
+- Load test up to configured 250 mobs and measure MSPT/TPS, memory and database backlog.
 - Approve public entry only after all tests pass. Bosses, Traveler NPC and central hub intentionally deferred.
 
 ## Build
