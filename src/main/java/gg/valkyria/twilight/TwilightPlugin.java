@@ -239,8 +239,8 @@ public final class TwilightPlugin extends JavaPlugin {
         Class<?> api=Class.forName("com.sk89q.worldedit.WorldEdit",true,cl);
         Object instance=api.getMethod("getInstance").invoke(null);
         Object manager=api.getMethod("getSessionManager").invoke(instance);
-        Class<?> actorType=Class.forName("com.sk89q.worldedit.extension.platform.Actor",true,cl);
-        Object session=manager.getClass().getMethod("get",actorType).invoke(manager,actor);
+        Class<?> sessionOwnerType=Class.forName("com.sk89q.worldedit.session.SessionOwner",true,cl);
+        Object session=manager.getClass().getMethod("get",sessionOwnerType).invoke(manager,actor);
         Object region=session.getClass().getMethod("getSelection",Class.forName("com.sk89q.worldedit.world.World",true,cl)).invoke(session,world);
         if(!Class.forName("com.sk89q.worldedit.regions.CuboidRegion",true,cl).isInstance(region))throw new IllegalArgumentException("Select a cuboid.");
         Object min=region.getClass().getMethod("getMinimumPoint").invoke(region),max=region.getClass().getMethod("getMaximumPoint").invoke(region);
